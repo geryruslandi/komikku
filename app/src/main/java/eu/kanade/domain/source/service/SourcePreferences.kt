@@ -29,7 +29,12 @@ class SourcePreferences(
         LocaleHelper.getDefaultEnabledLanguages(),
     )
 
-    val disabledSources: Preference<Set<String>> = preferenceStore.getStringSet("hidden_catalogues", emptySet())
+    val disabledSources: Preference<Set<String>> = preferenceStore.getStringSet(
+        // KMK -->
+        VaultSession.profileKey("hidden_catalogues"),
+        // KMK <--
+        emptySet(),
+    )
 
     val incognitoExtensions: Preference<Set<String>> = preferenceStore.getStringSet(
         // KMK -->
