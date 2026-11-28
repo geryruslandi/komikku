@@ -11,7 +11,10 @@ import okio.BufferedSource
 object AnimatedAvif {
     private const val FTYP = "ftyp"
     private const val ANIMATED_BRAND = "avis"
-    private const val MAX_FTYP_SIZE = 1024L
+
+    // Real ftyp boxes are tiny, but the spec allows a larger compatible-brand list. Scan the
+    // whole declared box up to this cap so a hostile multi-GB size can never be buffered.
+    private const val MAX_FTYP_SIZE = 64 * 1024L
 
     fun isAnimated(source: BufferedSource): Boolean {
         return try {
