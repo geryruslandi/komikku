@@ -143,9 +143,12 @@ class SecureActivityDelegateImpl : SecureActivityDelegate, DefaultLifecycleObser
         // a full background stop (for example on a device without a keyguard).
         if (VaultSession.isActive) {
             if (VaultSession.shouldEndSessionOnForeground()) {
-                VaultSession.markSessionEnding()
-                VaultManager.lock(activity)
-                return
+                if (VaultManager.requestSwitch(activity, enter = false, cancelOnUnlock = true)) {
+                    return
+                }
+                // A download, update or backup is still running: keep it alive and lock the vault
+                // behind the credential prompt until the queued switch can run.
+                VaultSession.deferEndSession()
             }
             VaultSession.onAppForegrounded()
         }

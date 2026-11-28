@@ -964,6 +964,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         // KMK -->
         /**
+         * Returns true if a scheduled or manual library update is currently running.
+         */
+        fun isRunning(context: Context): Boolean {
+            return context.workManager.isRunning(TAG)
+        }
+
+        /**
          * Returns true if a periodic job is currently scheduled.
          * @param context The application context.
          * @return True if a periodic job is scheduled, false otherwise.

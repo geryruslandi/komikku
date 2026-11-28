@@ -7,7 +7,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import coil3.asDrawable
 import coil3.imageLoader
@@ -221,14 +220,15 @@ class LibraryUpdateNotifier(
         // Per-manga notification
         if (!securityPreferences.hideNotificationContent.get()) {
             launchUI {
-                context.notify(
-                    updates.map { (manga, chapters) ->
-                        NotificationManagerCompat.NotificationWithIdAndTag(
-                            manga.id.hashCode(),
-                            createNewChaptersNotification(manga, chapters),
-                        )
-                    },
-                )
+                // KMK -->
+                // Posted one by one so the vault tag is applied to each notification.
+                updates.forEach { (manga, chapters) ->
+                    context.notify(
+                        manga.id.hashCode(),
+                        createNewChaptersNotification(manga, chapters),
+                    )
+                }
+                // KMK <--
             }
         }
     }

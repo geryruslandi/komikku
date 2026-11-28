@@ -13,9 +13,18 @@ import androidx.core.app.NotificationManagerCompat.NotificationWithIdAndTag
 import androidx.core.content.PermissionChecker
 import androidx.core.content.getSystemService
 import eu.kanade.tachiyomi.R
+import tachiyomi.domain.vault.VaultSession
 
 val Context.notificationManager: NotificationManager
     get() = getSystemService()!!
+
+// KMK -->
+private const val VAULT_NOTIFICATION_TAG = "vault"
+
+private fun vaultNotificationTag(): String? {
+    return if (VaultSession.isActive) VAULT_NOTIFICATION_TAG else null
+}
+// KMK <--
 
 fun Context.notify(id: Int, channelId: String, block: (NotificationCompat.Builder.() -> Unit)? = null) {
     val notification = notificationBuilder(channelId, block).build()
@@ -30,7 +39,9 @@ fun Context.notify(id: Int, notification: Notification) {
         return
     }
 
-    NotificationManagerCompat.from(this).notify(id, notification)
+    // KMK -->
+    NotificationManagerCompat.from(this).notify(vaultNotificationTag(), id, notification)
+    // KMK <--
 }
 
 fun Context.notify(notificationWithIdAndTags: List<NotificationWithIdAndTag>) {
@@ -45,8 +56,23 @@ fun Context.notify(notificationWithIdAndTags: List<NotificationWithIdAndTag>) {
 }
 
 fun Context.cancelNotification(id: Int) {
-    NotificationManagerCompat.from(this).cancel(id)
+    // KMK -->
+    NotificationManagerCompat.from(this).cancel(vaultNotificationTag(), id)
+    // KMK <--
 }
+
+// KMK -->
+/**
+ * Removes every notification posted while the private vault was active, so its content cannot
+ * leak into the standard library.
+ */
+fun Context.cancelVaultNotifications() {
+    val manager = NotificationManagerCompat.from(this)
+    notificationManager.activeNotifications
+        .filter { it.tag == VAULT_NOTIFICATION_TAG }
+        .forEach { manager.cancel(it.tag, it.id) }
+}
+// KMK <--
 
 /**
  * Helper method to create a notification builder.

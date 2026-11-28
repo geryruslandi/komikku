@@ -109,6 +109,17 @@ object VaultSession {
         screenTurnedOff = false
     }
 
+    /**
+     * Keeps the vault alive when it should end while work that must not be interrupted is
+     * running. The credential is required again and the expiry timers are cleared, so the next
+     * background expiry or lock action can switch profiles.
+     */
+    fun deferEndSession() {
+        _requiresAuth.value = true
+        backgroundedAt = null
+        screenTurnedOff = false
+    }
+
     fun markSessionEnding() {
         isSessionEnding = true
     }

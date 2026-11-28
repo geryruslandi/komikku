@@ -67,6 +67,31 @@ class VaultSessionTest {
     }
 
     @Test
+    fun `deferring the end requires the credential again and resets the timers`() {
+        VaultSession.init(active = true)
+        VaultSession.onAuthenticated()
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 31_000L) shouldBe true
+
+        VaultSession.deferEndSession()
+
+        VaultSession.requiresAuth.value shouldBe true
+        VaultSession.shouldEndSessionOnForeground(now = 61_000L) shouldBe false
+    }
+
+    @Test
+    fun `deferring the end clears a pending screen off`() {
+        VaultSession.init(active = true)
+        VaultSession.onAuthenticated()
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe true
+
+        VaultSession.deferEndSession()
+
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe false
+    }
+
+    @Test
     fun `standard profile never expires`() {
         VaultSession.init(active = false)
         VaultSession.onAppBackgrounded(now = 0L)

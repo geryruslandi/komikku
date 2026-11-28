@@ -69,6 +69,7 @@ import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.cancelVaultNotifications
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isPreviewBuildType
 import eu.kanade.tachiyomi.util.system.notify
@@ -172,6 +173,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 false
             },
         )
+        // The vault may have ended without going through VaultManager.lock (crash, process kill).
+        if (isMainProcess && !VaultSession.isActive) {
+            cancelVaultNotifications()
+        }
         // KMK <--
         Injekt.importModule(AppModule(this))
         Injekt.importModule(DomainModule())
