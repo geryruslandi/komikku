@@ -11,6 +11,7 @@ import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.vault.VaultSession
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -28,7 +29,13 @@ class DownloadStore(
     /**
      * Preference file where active downloads are stored.
      */
-    private val preferences = context.getSharedPreferences("active_downloads", Context.MODE_PRIVATE)
+    private val preferences = context.getSharedPreferences(
+        // KMK -->
+        // Chapter ids only exist in the active database, so each profile needs its own queue.
+        if (VaultSession.isActive) "active_downloads_vault" else "active_downloads",
+        // KMK <--
+        Context.MODE_PRIVATE,
+    )
 
     /**
      * Counter used to keep the queue order.

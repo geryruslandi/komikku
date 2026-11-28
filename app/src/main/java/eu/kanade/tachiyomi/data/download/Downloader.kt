@@ -63,6 +63,7 @@ import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
+import tachiyomi.domain.vault.VaultSession
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -135,6 +136,12 @@ class Downloader(
      * @return true if the downloader is started, false otherwise.
      */
     fun start(): Boolean {
+        // KMK -->
+        // A queued vault download must not run before the user has unlocked the vault.
+        if (VaultSession.isActive && VaultSession.requiresAuth.value) {
+            return false
+        }
+        // KMK <--
         if (isRunning || queueState.value.isEmpty()) {
             return false
         }
