@@ -91,6 +91,7 @@ import tachiyomi.domain.source.model.SourceNotInstalledException
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
+import tachiyomi.domain.vault.VaultSession
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -141,6 +142,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
+        // KMK -->
+        // A manual update carries ids from the profile that queued it. If the user switches
+        // before the worker starts, it must not run against the other database.
+        if (
+            inputData.keyValueMap.containsKey(KEY_IS_VAULT) &&
+            inputData.getBoolean(KEY_IS_VAULT, false) != VaultSession.isActive
+        ) {
+            return Result.success()
+        }
+        // KMK <--
+
         if (tags.contains(WORK_NAME_AUTO)) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 val preferences = Injekt.get<LibraryPreferences>()
@@ -818,6 +830,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
          * Key for specific manga IDs to update.
          */
         private const val KEY_MANGA_IDS = "manga_ids"
+
+        /**
+         * Profile that queued a manual update. Scheduled updates only update the active profile.
+         */
+        private const val KEY_IS_VAULT = "is_vault"
         // KMK <--
 
         fun setupTask(
@@ -900,6 +917,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 // SY <--
                 // KMK -->
                 KEY_MANGA_IDS to mangaIds?.toLongArray(),
+                // A manual update must only run against the profile that queued it.
+                KEY_IS_VAULT to VaultSession.isActive,
                 // KMK <--
             )
 
