@@ -16,6 +16,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.vault.VaultSession
+import tachiyomi.domain.vault.service.VaultPreferences
 
 @Execution(ExecutionMode.SAME_THREAD)
 class VaultScopedPreferencesTest {
@@ -92,6 +93,18 @@ class VaultScopedPreferencesTest {
         VaultSession.isVaultKey(disabledSourcesKey) shouldBe true
         VaultSession.isVaultKey(lastUsedSourceKey) shouldBe true
         VaultSession.isVaultKey(ehIncognitoKey) shouldBe true
+    }
+
+    @Test
+    fun `vault exclusive extensions are shared between profiles`() {
+        VaultSession.init(active = true)
+        VaultPreferences(preferenceStore).vaultExclusiveExtensions.key() shouldBe
+            VaultPreferences.KEY_VAULT_EXCLUSIVE_EXTENSIONS
+
+        VaultSession.init(active = false)
+        VaultPreferences(preferenceStore).vaultExclusiveExtensions.key() shouldBe
+            VaultPreferences.KEY_VAULT_EXCLUSIVE_EXTENSIONS
+        VaultSession.isVaultKey(VaultPreferences.KEY_VAULT_EXCLUSIVE_EXTENSIONS) shouldBe false
     }
 
     private fun <T> preference(key: String): Preference<T> {
