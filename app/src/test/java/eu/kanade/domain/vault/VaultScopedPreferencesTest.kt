@@ -1,6 +1,7 @@
 package eu.kanade.domain.vault
 
 import android.content.Context
+import android.content.pm.PackageManager
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import exh.source.ExhPreferences
@@ -20,10 +21,13 @@ import tachiyomi.domain.vault.VaultSession
 class VaultScopedPreferencesTest {
 
     private val preferenceStore = mockk<PreferenceStore>()
+    private val packageManager = mockk<PackageManager>()
     private val context = mockk<Context>()
 
     @BeforeEach
     fun setUp() {
+        every { context.packageManager } returns packageManager
+        every { packageManager.getApplicationInfo(any<String>(), 0) } throws PackageManager.NameNotFoundException()
         every { preferenceStore.getBoolean(any(), any()) } answers {
             preference<Boolean>(firstArg())
         }
@@ -32,6 +36,18 @@ class VaultScopedPreferencesTest {
         }
         every { preferenceStore.getLong(any(), any()) } answers {
             preference<Long>(firstArg())
+        }
+        every { preferenceStore.getString(any(), any()) } answers {
+            preference<String>(firstArg())
+        }
+        every { preferenceStore.getInt(any(), any()) } answers {
+            preference<Int>(firstArg())
+        }
+        every { preferenceStore.getObjectFromString<Any>(any(), any(), any(), any()) } answers {
+            preference<Any>(firstArg())
+        }
+        every { preferenceStore.getObjectFromInt<Any>(any(), any(), any(), any()) } answers {
+            preference<Any>(firstArg())
         }
     }
 
