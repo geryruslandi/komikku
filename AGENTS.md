@@ -30,6 +30,8 @@ Before `git push`, confirm the current branch is not `master` or `main` (`git br
 
 To open a pull request and handle its reviews and CI, use the `pull-request` skill (`.claude/skills/pull-request/SKILL.md`).
 
+To open a pull request only in the personal fork `geryruslandi/komikku` against its `master`, with a description that lists only generic business changes, use the `fork-pull-request` skill (`.claude/skills/fork-pull-request/SKILL.md`).
+
 ### Fork markers
 
 Every Komikku addition or modification to existing code **must** be wrapped:
