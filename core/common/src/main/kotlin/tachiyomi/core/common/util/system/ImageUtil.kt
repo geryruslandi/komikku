@@ -91,7 +91,7 @@ object ImageUtil {
                 Format.Avif -> {
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                         (type.isAnimated || AnimatedAvif.isAnimated(source)) &&
-                        isWithinAnimatedAvifBudget(source)
+                        isAnimatedAvifWithinBudget(source)
                 }
                 // KMK <--
                 else -> false
@@ -124,10 +124,13 @@ object ImageUtil {
      * An animated AVIF page is decoded as one full-page drawable that keeps two ARGB_8888 frame
      * buffers. Cap it at 4 MP (~32 MB for both buffers) and let larger pages show the static first
      * frame instead.
+     *
+     * Unknown dimensions are treated as over budget: without a size the frame memory cannot be
+     * bounded, so those pages also fall back to the static first frame.
      */
-    private fun isWithinAnimatedAvifBudget(source: BufferedSource): Boolean {
+    fun isAnimatedAvifWithinBudget(source: BufferedSource): Boolean {
         val options = extractImageOptions(source)
-        if (options.outWidth <= 0 || options.outHeight <= 0) return true
+        if (options.outWidth <= 0 || options.outHeight <= 0) return false
         return options.outWidth.toLong() * options.outHeight <= MAX_ANIMATED_AVIF_PIXELS
     }
 

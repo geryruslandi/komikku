@@ -98,6 +98,12 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
             return context.workManager.isRunning(TAG_MANUAL)
         }
 
+        // KMK -->
+        fun isAutoJobRunning(context: Context): Boolean {
+            return context.workManager.isRunning(TAG_AUTO)
+        }
+        // KMK <--
+
         fun setupTask(context: Context, prefInterval: Int? = null) {
             val backupPreferences = Injekt.get<BackupPreferences>()
             val interval = prefInterval ?: backupPreferences.backupInterval.get()

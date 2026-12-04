@@ -162,17 +162,18 @@ data object LibraryTab : Tab {
                 onConfirm = {
                     showVaultDialog = false
                     when {
-                        !VaultManager.canSwitch(context) -> {
-                            context.toast(KMR.strings.private_vault_job_running)
-                        }
                         VaultSession.isActive -> {
-                            VaultManager.lock(context)
+                            if (!VaultManager.requestSwitch(context, enter = false)) {
+                                context.toast(KMR.strings.private_vault_job_running)
+                            }
                         }
                         !VaultManager.isDeviceSecure(context) -> {
                             context.toast(KMR.strings.private_vault_no_device_lock)
                         }
                         else -> {
-                            VaultManager.enter(context)
+                            if (!VaultManager.requestSwitch(context, enter = true)) {
+                                context.toast(KMR.strings.private_vault_job_running)
+                            }
                         }
                     }
                 },

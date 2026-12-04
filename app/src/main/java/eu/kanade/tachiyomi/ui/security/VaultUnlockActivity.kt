@@ -57,20 +57,14 @@ class VaultUnlockActivity : BaseActivity() {
         onBackPressedDispatcher.addCallback(this) {
             VaultSession.onAuthenticationDismissed()
             // Leaving the entry prompt also leaves the vault session.
-            VaultManager.lock(this@VaultUnlockActivity)
+            requestLeaveVault()
         }
 
         setComposeContent {
             VaultUnlockScreen(
                 hasDeviceLock = hasDeviceLock,
                 onUnlock = ::launchCredentialPrompt,
-                onUseStandardLibrary = {
-                    if (VaultManager.canSwitch(this@VaultUnlockActivity)) {
-                        VaultManager.lock(this@VaultUnlockActivity)
-                    } else {
-                        toast(KMR.strings.private_vault_job_running)
-                    }
-                },
+                onUseStandardLibrary = ::requestLeaveVault,
             )
         }
 
@@ -81,6 +75,12 @@ class VaultUnlockActivity : BaseActivity() {
 
     private fun isDeviceLockAvailable(): Boolean {
         return VaultManager.isDeviceSecure(this)
+    }
+
+    private fun requestLeaveVault() {
+        if (!VaultManager.requestSwitch(this, enter = false)) {
+            toast(KMR.strings.private_vault_job_running)
+        }
     }
 
     private fun launchCredentialPrompt() {
@@ -162,6 +162,7 @@ class VaultUnlockActivity : BaseActivity() {
     private fun onUnlocked() {
         authenticated = true
         VaultSession.onAuthenticated()
+        VaultManager.onVaultUnlocked()
         SecureActivityDelegate.unlock()
         finish()
     }

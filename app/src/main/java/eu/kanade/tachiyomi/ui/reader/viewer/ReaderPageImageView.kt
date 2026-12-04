@@ -23,6 +23,7 @@ import coil3.asDrawable
 import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
+import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
@@ -67,6 +68,11 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private var pageView: View? = null
+
+    // KMK -->
+    /** Coil request currently loading this holder, cancelled when the holder is reused. */
+    private var imageRequest: Disposable? = null
+    // KMK <--
 
     private var config: Config? = null
 
@@ -154,6 +160,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(drawable: Drawable, config: Config) {
+        // KMK -->
+        cancelImageRequest()
+        // KMK <--
         this.config = config
         if (drawable is Animatable) {
             prepareAnimatedImageView()
@@ -165,6 +174,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(source: BufferedSource, isAnimated: Boolean, config: Config) {
+        // KMK -->
+        cancelImageRequest()
+        // KMK <--
         this.config = config
         if (isAnimated) {
             prepareAnimatedImageView()
@@ -175,19 +187,31 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
-    fun recycle() = pageView?.let {
-        when (it) {
-            is SubsamplingScaleImageView -> it.recycle()
-            is AppCompatImageView -> {
-                // KMK -->
-                (it.drawable as? Animatable)?.stop()
-                it.setImageDrawable(null)
-                // KMK <--
-                it.dispose()
+    fun recycle() {
+        // KMK -->
+        cancelImageRequest()
+        // KMK <--
+        pageView?.let {
+            when (it) {
+                is SubsamplingScaleImageView -> it.recycle()
+                is AppCompatImageView -> {
+                    // KMK -->
+                    (it.drawable as? Animatable)?.stop()
+                    it.setImageDrawable(null)
+                    // KMK <--
+                    it.dispose()
+                }
             }
+            it.isVisible = false
         }
-        it.isVisible = false
     }
+
+    // KMK -->
+    private fun cancelImageRequest() {
+        imageRequest?.dispose()
+        imageRequest = null
+    }
+    // KMK <--
 
     /**
      * Check if the image can be panned to the left
@@ -369,7 +393,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .diskCachePolicy(CachePolicy.DISABLED)
                     .target(
-                        onSuccess = { result ->
+                        onSuccess = success@{ result ->
+                            // KMK -->
+                            if (pageView !== this) return@success
+                            // KMK <--
                             val image = result as BitmapImage
                             setImage(ImageSource.bitmap(image.bitmap))
                             isVisible = true
@@ -386,7 +413,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     .customDecoder(true)
                     .crossfade(false)
                     .build()
-                    .let(context.imageLoader::enqueue)
+                    // KMK -->
+                    .let { imageRequest = context.imageLoader.enqueue(it) }
+                // KMK <--
             }
             else -> {
                 throw IllegalArgumentException("Not implemented for class ${data::class.simpleName}")
@@ -446,7 +475,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)
             .target(
-                onSuccess = { result ->
+                onSuccess = success@{ result ->
+                    // KMK -->
+                    if (pageView !== this) return@success
+                    // KMK <--
                     val drawable = result.asDrawable(context.resources)
                     setImageDrawable(drawable)
                     (drawable as? Animatable)?.start()
@@ -464,7 +496,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
             .allowHardware(false) // Disable hardware bitmaps for GIFs
             // KMK <--
             .build()
-        context.imageLoader.enqueue(request)
+        // KMK -->
+        imageRequest = context.imageLoader.enqueue(request)
+        // KMK <--
     }
 
     private fun Int.getSystemScaledDuration(): Int {

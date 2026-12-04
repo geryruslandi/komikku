@@ -9,6 +9,7 @@ import coil3.fetch.SourceFetchResult
 import coil3.gif.AnimatedImageDecoder
 import coil3.request.Options
 import tachiyomi.core.common.util.system.AnimatedAvif
+import tachiyomi.core.common.util.system.ImageUtil
 
 /**
  * Decodes animated AVIF (AVIF image sequences) with the platform `ImageDecoder`.
@@ -26,7 +27,11 @@ class AnimatedAvifDecoderFactory : Decoder.Factory {
     ): Decoder? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
         if (options.customDecoder) return null
-        if (!AnimatedAvif.isAnimated(result.source.source())) return null
+        val source = result.source.source()
+        if (!AnimatedAvif.isAnimated(source)) return null
+        // Animated frames are allocated at full size, so oversized or unmeasurable files must
+        // fall through to the static first-frame decoder.
+        if (!ImageUtil.isAnimatedAvifWithinBudget(source)) return null
         return createDecoder(result.source, options)
     }
 

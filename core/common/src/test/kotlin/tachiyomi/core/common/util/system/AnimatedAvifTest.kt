@@ -17,6 +17,12 @@ class AnimatedAvifTest {
     }
 
     @Test
+    fun `avis compatible brand past one kilobyte is animated`() {
+        val brands = Array(300) { "mif1" } + "avis"
+        AnimatedAvif.isAnimated(avif("avif", *brands)).shouldBe(true)
+    }
+
+    @Test
     fun `still avif is not animated`() {
         AnimatedAvif.isAnimated(avif("avif", "mif1", "miaf", "MA1B")).shouldBe(false)
     }

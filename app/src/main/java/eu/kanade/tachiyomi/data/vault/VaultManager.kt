@@ -10,11 +10,22 @@ import androidx.core.content.getSystemService
 import androidx.preference.PreferenceManager
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
+import eu.kanade.tachiyomi.data.download.DownloadJob
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.util.system.cancelVaultNotifications
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import logcat.LogPriority
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.vault.VaultSession
 import tachiyomi.domain.vault.service.VaultPreferences
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -32,6 +43,20 @@ import kotlin.system.exitProcess
  */
 object VaultManager {
 
+    private data class PendingSwitch(
+        val enter: Boolean,
+        val cancelOnUnlock: Boolean,
+    )
+
+    /**
+     * Watches a switch that has to wait for downloads, updates or backups without keeping an
+     * activity alive. The process is restarted as soon as the work finishes.
+     */
+    private val switchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private var pendingSwitch: PendingSwitch? = null
+    private var pendingSwitchJob: Job? = null
+
     fun isDeviceSecure(context: Context): Boolean {
         if (context.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return false
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
@@ -42,12 +67,70 @@ object VaultManager {
     }
 
     /**
-     * Critical writes must never be interrupted by the process exit that follows a profile switch.
+     * Critical writes and downloads must never be interrupted by the process exit that follows a
+     * profile switch.
      */
     fun canSwitch(context: Context): Boolean {
-        return !BackupRestoreJob.isRunning(context) &&
+        // Resolving the manager restores the active profile's download queue, so a download that
+        // is still running or waiting for network also blocks the switch.
+        val downloadManager = Injekt.get<DownloadManager>()
+        return !downloadManager.isRunning &&
+            !DownloadJob.isRunning(context) &&
+            !BackupRestoreJob.isRunning(context) &&
+            !BackupCreateJob.isAutoJobRunning(context) &&
             !BackupCreateJob.isManualJobRunning(context) &&
-            !SyncDataJob.isRunning(context)
+            !SyncDataJob.isRunning(context) &&
+            !LibraryUpdateJob.isRunning(context)
+    }
+
+    /**
+     * Switches profiles now, or as soon as the running downloads, updates and backups finish.
+     *
+     * @return true when the switch started immediately (or the target profile is already active).
+     */
+    fun requestSwitch(context: Context, enter: Boolean, cancelOnUnlock: Boolean = false): Boolean {
+        val appContext = context.applicationContext
+        if (enter == VaultSession.isActive) return true
+
+        if (canSwitch(appContext)) {
+            pendingSwitch = null
+            pendingSwitchJob?.cancel()
+            pendingSwitchJob = null
+            if (enter) enter(appContext) else lock(appContext)
+            return true
+        }
+
+        pendingSwitch = PendingSwitch(enter, cancelOnUnlock)
+        if (pendingSwitchJob?.isActive != true) {
+            pendingSwitchJob = switchScope.launch {
+                while (true) {
+                    delay(1_000)
+                    val pending = pendingSwitch ?: break
+                    if (pending.enter == VaultSession.isActive) {
+                        pendingSwitch = null
+                        break
+                    }
+                    if (canSwitch(appContext)) {
+                        pendingSwitch = null
+                        if (pending.enter) enter(appContext) else lock(appContext)
+                        break
+                    }
+                }
+            }
+        }
+        return false
+    }
+
+    /**
+     * Cancels the pending return to the standard library that was queued by the session expiry.
+     * A switch requested by the user is kept.
+     */
+    fun onVaultUnlocked() {
+        if (pendingSwitch?.cancelOnUnlock == true) {
+            pendingSwitch = null
+            pendingSwitchJob?.cancel()
+            pendingSwitchJob = null
+        }
     }
 
     /**
@@ -70,10 +153,15 @@ object VaultManager {
     }
 
     fun enter(context: Context) {
+        pendingSwitch = null
         setPendingEnter(context, pending = true)
     }
 
     fun lock(context: Context) {
+        pendingSwitch = null
+        // Vault notifications carry library content and must not survive in the standard library.
+        context.cancelVaultNotifications()
+        VaultSession.markSessionEnding()
         logcat(LogPriority.INFO, tag = "VaultManager") { "Switching to the standard library" }
         setPendingEnter(context, pending = false)
     }

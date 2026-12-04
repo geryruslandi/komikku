@@ -259,7 +259,7 @@
     <string name="private_vault_lock">Lock private vault</string>
     <string name="private_vault_lock_confirm">Lock the private vault and return to the standard library? The app will restart.</string>
     <string name="private_vault_lock_summary">Return to the standard library.</string>
-    <string name="private_vault_job_running">Wait for the running backup, restore, or sync to finish first.</string>
+    <string name="private_vault_job_running">The switch will happen after the running download, update, backup, or sync finishes.</string>
     <string name="private_vault_backup">Back up vault</string>
     <string name="private_vault_restore">Restore vault</string>
     <string name="private_vault_import">Import standard Komikku backup</string>

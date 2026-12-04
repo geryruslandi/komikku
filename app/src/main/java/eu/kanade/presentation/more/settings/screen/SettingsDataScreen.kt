@@ -403,9 +403,7 @@ object SettingsDataScreen : SearchableSettings {
                     TextButton(
                         onClick = {
                             showLockDialog = false
-                            if (VaultManager.canSwitch(context)) {
-                                VaultManager.lock(context)
-                            } else {
+                            if (!VaultManager.requestSwitch(context, enter = false)) {
                                 context.toast(KMR.strings.private_vault_job_running)
                             }
                         },

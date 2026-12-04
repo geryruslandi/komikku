@@ -1,6 +1,7 @@
 package eu.kanade.domain.vault
 
 import android.content.Context
+import android.content.pm.PackageManager
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import exh.source.ExhPreferences
@@ -20,10 +21,13 @@ import tachiyomi.domain.vault.VaultSession
 class VaultScopedPreferencesTest {
 
     private val preferenceStore = mockk<PreferenceStore>()
+    private val packageManager = mockk<PackageManager>()
     private val context = mockk<Context>()
 
     @BeforeEach
     fun setUp() {
+        every { context.packageManager } returns packageManager
+        every { packageManager.getApplicationInfo(any<String>(), 0) } throws PackageManager.NameNotFoundException()
         every { preferenceStore.getBoolean(any(), any()) } answers {
             preference<Boolean>(firstArg())
         }
@@ -32,6 +36,18 @@ class VaultScopedPreferencesTest {
         }
         every { preferenceStore.getLong(any(), any()) } answers {
             preference<Long>(firstArg())
+        }
+        every { preferenceStore.getString(any(), any()) } answers {
+            preference<String>(firstArg())
+        }
+        every { preferenceStore.getInt(any(), any()) } answers {
+            preference<Int>(firstArg())
+        }
+        every { preferenceStore.getObjectFromString<Any>(any(), any(), any(), any()) } answers {
+            preference<Any>(firstArg())
+        }
+        every { preferenceStore.getObjectFromInt<Any>(any(), any(), any(), any()) } answers {
+            preference<Any>(firstArg())
         }
     }
 
@@ -47,6 +63,7 @@ class VaultScopedPreferencesTest {
         BasePreferences(context, preferenceStore).incognitoMode.key() shouldBe "__APP_STATE_incognito_mode"
         SourcePreferences(preferenceStore).incognitoExtensions.key() shouldBe "incognito_extensions"
         SourcePreferences(preferenceStore).enabledLanguages.key() shouldBe "source_languages"
+        SourcePreferences(preferenceStore).disabledSources.key() shouldBe "hidden_catalogues"
         SourcePreferences(preferenceStore).lastUsedSource.key() shouldBe "__APP_STATE_last_catalogue_source"
         ExhPreferences(preferenceStore).ehIncognitoMode.key() shouldBe "eh_incognito_mode"
     }
@@ -58,18 +75,21 @@ class VaultScopedPreferencesTest {
         val incognitoKey = BasePreferences(context, preferenceStore).incognitoMode.key()
         val incognitoExtensionsKey = SourcePreferences(preferenceStore).incognitoExtensions.key()
         val languagesKey = SourcePreferences(preferenceStore).enabledLanguages.key()
+        val disabledSourcesKey = SourcePreferences(preferenceStore).disabledSources.key()
         val lastUsedSourceKey = SourcePreferences(preferenceStore).lastUsedSource.key()
         val ehIncognitoKey = ExhPreferences(preferenceStore).ehIncognitoMode.key()
 
         incognitoKey shouldBe "__APP_STATE_incognito_mode__vault"
         incognitoExtensionsKey shouldBe "incognito_extensions__vault"
         languagesKey shouldBe "source_languages__vault"
+        disabledSourcesKey shouldBe "hidden_catalogues__vault"
         lastUsedSourceKey shouldBe "__APP_STATE_last_catalogue_source__vault"
         ehIncognitoKey shouldBe "eh_incognito_mode__vault"
 
         VaultSession.isVaultKey(incognitoKey) shouldBe true
         VaultSession.isVaultKey(incognitoExtensionsKey) shouldBe true
         VaultSession.isVaultKey(languagesKey) shouldBe true
+        VaultSession.isVaultKey(disabledSourcesKey) shouldBe true
         VaultSession.isVaultKey(lastUsedSourceKey) shouldBe true
         VaultSession.isVaultKey(ehIncognitoKey) shouldBe true
     }
