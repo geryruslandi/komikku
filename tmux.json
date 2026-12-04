@@ -1,0 +1,14 @@
+{
+  "session": "Komikku",
+  "windows": [
+    {
+      "name": "ide",
+      "command": "nvim",
+      "focus": true
+    },
+    {
+      "name": "AI",
+      "command": "opencode"
+    }
+  ]
+}
