@@ -103,6 +103,10 @@ fun ReaderAppBars(
     onClickPageLayout: () -> Unit,
     onClickShiftPage: () -> Unit,
     // SY <--
+    // KMK -->
+    vaultTimeoutPaused: Boolean?,
+    onToggleVaultTimeout: () -> Unit,
+    // KMK <--
 ) {
     val isRtl = viewer is R2LPagerViewer
     val backgroundColor = MaterialTheme.colorScheme
@@ -292,6 +296,10 @@ fun ReaderAppBars(
                     onClickPageLayout = onClickPageLayout,
                     onClickShiftPage = onClickShiftPage,
                     // SY <--
+                    // KMK -->
+                    vaultTimeoutPaused = vaultTimeoutPaused,
+                    onToggleVaultTimeout = onToggleVaultTimeout,
+                    // KMK <--
                 )
             }
         }

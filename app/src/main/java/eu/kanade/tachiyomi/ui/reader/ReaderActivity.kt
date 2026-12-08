@@ -139,6 +139,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.domain.vault.VaultSession
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
@@ -647,6 +648,10 @@ class ReaderActivity : BaseActivity() {
         }
 
         val isHttpSource = viewModel.getSource() is HttpSource
+        // KMK -->
+        val vaultTimeoutPaused by VaultSession.isBackgroundTimeoutDisabled.collectAsState()
+        val showVaultTimeoutButton = VaultSession.canPauseBackgroundTimeout
+        // KMK <--
 
         val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
         val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
@@ -757,6 +762,20 @@ class ReaderActivity : BaseActivity() {
             },
             onClickShiftPage = ::shiftDoublePages,
             // SY <--
+            // KMK -->
+            vaultTimeoutPaused = vaultTimeoutPaused.takeIf { showVaultTimeoutButton },
+            onToggleVaultTimeout = {
+                val disabled = VaultSession.toggleBackgroundTimeout()
+                menuToggleToast?.cancel()
+                menuToggleToast = toast(
+                    if (disabled) {
+                        KMR.strings.private_vault_timeout_paused
+                    } else {
+                        KMR.strings.private_vault_timeout_resumed
+                    },
+                )
+            },
+            // KMK <--
         )
     }
 

@@ -146,6 +146,87 @@ class VaultSessionTest {
     }
 
     @Test
+    fun `pausing the background timeout keeps the session in the background`() {
+        VaultSession.init(active = true)
+        VaultSession.onAuthenticated()
+
+        VaultSession.toggleBackgroundTimeout() shouldBe true
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe true
+
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 100_000_000L) shouldBe false
+    }
+
+    @Test
+    fun `screen off still ends a paused session`() {
+        VaultSession.init(active = true)
+        VaultSession.onAuthenticated()
+        VaultSession.toggleBackgroundTimeout()
+
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe true
+    }
+
+    @Test
+    fun `pausing does not bypass a disabled screen off lock`() {
+        VaultSession.init(active = true, settings = VaultLockSettings(lockOnScreenOff = false))
+        VaultSession.onAuthenticated()
+        VaultSession.toggleBackgroundTimeout()
+
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe false
+    }
+
+    @Test
+    fun `init resets the paused background timeout`() {
+        VaultSession.init(active = true)
+        VaultSession.toggleBackgroundTimeout()
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe true
+
+        VaultSession.init(active = true)
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe false
+    }
+
+    @Test
+    fun `marking the session as ending clears the paused background timeout`() {
+        VaultSession.init(active = true)
+        VaultSession.toggleBackgroundTimeout()
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe true
+
+        VaultSession.markSessionEnding()
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe false
+    }
+
+    @Test
+    fun `setting the timeout to never clears the paused background timeout`() {
+        VaultSession.init(active = true)
+        VaultSession.toggleBackgroundTimeout()
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe true
+
+        VaultSession.updateSettings(VaultLockSettings(lockAfterSeconds = VaultLockSettings.NEVER))
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe false
+        VaultSession.canPauseBackgroundTimeout shouldBe false
+    }
+
+    @Test
+    fun `paused background timeout survives a finite timeout update`() {
+        VaultSession.init(active = true)
+        VaultSession.toggleBackgroundTimeout()
+
+        VaultSession.updateSettings(VaultLockSettings(lockAfterSeconds = 60))
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe true
+    }
+
+    @Test
+    fun `toggling the background timeout outside the vault is ignored`() {
+        VaultSession.init(active = false)
+
+        VaultSession.canPauseBackgroundTimeout shouldBe false
+        VaultSession.toggleBackgroundTimeout() shouldBe false
+        VaultSession.isBackgroundTimeoutDisabled.value shouldBe false
+    }
+
+    @Test
     fun `foregrounding resets the background timer`() {
         VaultSession.init(active = true)
         VaultSession.onAppBackgrounded(now = 1_000L)

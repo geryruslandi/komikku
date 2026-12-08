@@ -266,6 +266,10 @@
     <string name="private_vault_lock_after_seconds">After %1$d seconds</string>
     <string name="private_vault_lock_on_screen_off">Lock when the screen turns off</string>
     <string name="private_vault_lock_on_screen_off_summary">Close the vault when the screen turns off. The auto-lock timeout still applies.</string>
+    <string name="private_vault_timeout_pause">Pause vault timeout</string>
+    <string name="private_vault_timeout_resume">Resume vault timeout</string>
+    <string name="private_vault_timeout_paused">Vault background timeout paused. Other vault lock settings still apply.</string>
+    <string name="private_vault_timeout_resumed">Vault background timeout resumed.</string>
     <string name="private_vault_job_running">The switch will happen after the running download, update, backup, or sync finishes.</string>
     <string name="private_vault_backup">Back up vault</string>
     <string name="private_vault_restore">Restore vault</string>
