@@ -96,7 +96,7 @@ object VaultManager {
             pendingSwitch = null
             pendingSwitchJob?.cancel()
             pendingSwitchJob = null
-            if (enter) enter(appContext) else lock(appContext)
+            if (enter) enter(appContext) else close(appContext)
             return true
         }
 
@@ -112,7 +112,7 @@ object VaultManager {
                     }
                     if (canSwitch(appContext)) {
                         pendingSwitch = null
-                        if (pending.enter) enter(appContext) else lock(appContext)
+                        if (pending.enter) enter(appContext) else close(appContext)
                         break
                     }
                 }
@@ -157,7 +157,7 @@ object VaultManager {
         setPendingEnter(context, pending = true)
     }
 
-    fun lock(context: Context) {
+    fun close(context: Context) {
         pendingSwitch = null
         // Vault notifications carry library content and must not survive in the standard library.
         context.cancelVaultNotifications()

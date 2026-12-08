@@ -8,6 +8,8 @@ import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.TimerOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -48,6 +51,10 @@ fun ReaderBottomBar(
     onClickPageLayout: () -> Unit,
     onClickShiftPage: () -> Unit,
     // SY <--
+    // KMK -->
+    vaultCloseTimeoutPaused: Boolean?,
+    onToggleVaultCloseTimeout: () -> Unit,
+    // KMK <--
     modifier: Modifier = Modifier,
 ) {
     // KMK -->
@@ -59,6 +66,31 @@ fun ReaderBottomBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // KMK -->
+        if (vaultCloseTimeoutPaused != null) {
+            IconButton(onClick = onToggleVaultCloseTimeout) {
+                Icon(
+                    imageVector = if (vaultCloseTimeoutPaused) {
+                        Icons.Outlined.TimerOff
+                    } else {
+                        Icons.Outlined.Timer
+                    },
+                    contentDescription = stringResource(
+                        if (vaultCloseTimeoutPaused) {
+                            KMR.strings.private_vault_close_timeout_resume
+                        } else {
+                            KMR.strings.private_vault_close_timeout_pause
+                        },
+                    ),
+                    tint = if (vaultCloseTimeoutPaused) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        iconColor
+                    },
+                )
+            }
+        }
+        // KMK <--
         // SY -->
         if (ReaderBottomButton.ViewChapters.isIn(enabledButtons)) {
             IconButton(onClick = onClickChapterList) {
