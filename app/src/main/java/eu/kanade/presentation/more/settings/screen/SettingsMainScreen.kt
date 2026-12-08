@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
@@ -239,6 +240,14 @@ object SettingsMainScreen : Screen() {
             icon = Icons.Outlined.Security,
             screen = SettingsSecurityScreen,
         ),
+        // KMK -->
+        Item(
+            titleRes = KMR.strings.private_vault,
+            subtitleRes = KMR.strings.private_vault_settings_summary,
+            icon = Icons.Outlined.Lock,
+            screen = SettingsVaultScreen,
+        ),
+        // KMK <--
         // SY -->
         Item(
             titleRes = SYMR.strings.pref_category_eh,

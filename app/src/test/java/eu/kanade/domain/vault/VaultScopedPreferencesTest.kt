@@ -107,6 +107,23 @@ class VaultScopedPreferencesTest {
         VaultSession.isVaultKey(VaultPreferences.KEY_VAULT_EXCLUSIVE_EXTENSIONS) shouldBe false
     }
 
+    @Test
+    fun `vault lock settings are shared between profiles`() {
+        VaultSession.init(active = true)
+        VaultPreferences(preferenceStore).apply {
+            lockAfter.key() shouldBe VaultPreferences.KEY_LOCK_AFTER
+            lockOnScreenOff.key() shouldBe VaultPreferences.KEY_LOCK_ON_SCREEN_OFF
+        }
+
+        VaultSession.init(active = false)
+        VaultPreferences(preferenceStore).apply {
+            lockAfter.key() shouldBe VaultPreferences.KEY_LOCK_AFTER
+            lockOnScreenOff.key() shouldBe VaultPreferences.KEY_LOCK_ON_SCREEN_OFF
+            VaultSession.isVaultKey(lockAfter.key()) shouldBe false
+            VaultSession.isVaultKey(lockOnScreenOff.key()) shouldBe false
+        }
+    }
+
     private fun <T> preference(key: String): Preference<T> {
         val preference = mockk<Preference<T>>()
         every { preference.key() } returns key

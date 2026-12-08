@@ -80,6 +80,7 @@ import exh.log.EnhancedFilePrinter
 import exh.log.XLogLogcatLogger
 import exh.log.xLogD
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import logcat.AndroidLogcatLogger
@@ -95,7 +96,9 @@ import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager
+import tachiyomi.domain.vault.VaultLockSettings
 import tachiyomi.domain.vault.VaultSession
+import tachiyomi.domain.vault.service.VaultPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.widget.WidgetManager
 import timber.log.Timber
@@ -177,6 +180,23 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         if (isMainProcess && !VaultSession.isActive) {
             cancelVaultNotifications()
         }
+        // The configured lock behavior applies to this process. Collect changes so edits made in
+        // Settings take effect without restarting the vault session.
+        if (isMainProcess) {
+            val vaultPreferences = Injekt.get<VaultPreferences>()
+            VaultSession.updateSettings(vaultPreferences.lockSettings())
+            combine(
+                vaultPreferences.lockAfter.changes(),
+                vaultPreferences.lockOnScreenOff.changes(),
+            ) { lockAfter, lockOnScreenOff ->
+                VaultLockSettings(
+                    lockAfterSeconds = lockAfter,
+                    lockOnScreenOff = lockOnScreenOff,
+                )
+            }
+                .onEach(VaultSession::updateSettings)
+                .launchIn(ProcessLifecycleOwner.get().lifecycleScope)
+        }
         // KMK <--
         Injekt.importModule(AppModule(this))
         Injekt.importModule(DomainModule())
@@ -207,9 +227,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         // KMK -->
-        // The vault session ends when the screen turns off, regardless of the trigger
-        // (screen timeout, power button, cover, ...). The actual switch to the standard
-        // library happens when the app next comes to the foreground.
+        // The vault session can end when the screen turns off, if that behavior is enabled,
+        // regardless of the trigger (screen timeout, power button, cover, ...). The actual switch
+        // to the standard library happens when the app next comes to the foreground.
         if (isMainProcess) {
             // Record the background timestamp from the last activity's stop, before a
             // work-profile freezer can cache the process.

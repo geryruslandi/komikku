@@ -10,14 +10,12 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * A vault session only lives inside one app process: it is started by the one-shot handoff in
  * [tachiyomi.domain.vault.service.VaultPreferences] and is never persisted. The session also
- * expires when the app is left in the background for [BACKGROUND_TIMEOUT_MS] or the screen is
- * turned off.
+ * expires according to [VaultLockSettings]: after the configured time in the background and,
+ * optionally, when the screen is turned off.
  */
 object VaultSession {
 
     const val KEY_SUFFIX = "__vault"
-
-    const val BACKGROUND_TIMEOUT_MS = 30_000L
 
     @Volatile
     private var _isActive: Boolean = false
@@ -32,7 +30,7 @@ object VaultSession {
      *
      * Starts as `true` on every vault process start and becomes `false` after a successful
      * authentication. It is not reset when the app is backgrounded: the session instead ends
-     * after [BACKGROUND_TIMEOUT_MS] or when the screen is turned off.
+     * after the configured background timeout or, if enabled, when the screen is turned off.
      */
     val requiresAuth: StateFlow<Boolean> = _requiresAuth.asStateFlow()
 
@@ -51,6 +49,12 @@ object VaultSession {
     private var screenTurnedOff: Boolean = false
 
     /**
+     * Lock behavior of the active vault session. Defaults reproduce the previous fixed behavior.
+     */
+    @Volatile
+    private var settings: VaultLockSettings = VaultLockSettings()
+
+    /**
      * Set just before the app restarts into the standard library. Prevents the credential prompt
      * from opening while the process is being torn down.
      */
@@ -58,13 +62,23 @@ object VaultSession {
     var isSessionEnding: Boolean = false
         private set
 
-    fun init(active: Boolean) {
+    fun init(active: Boolean, settings: VaultLockSettings = VaultLockSettings()) {
         _isActive = active
+        this.settings = settings
         _requiresAuth.value = true
         isAuthenticating = false
         backgroundedAt = null
         screenTurnedOff = false
         isSessionEnding = false
+    }
+
+    fun updateSettings(settings: VaultLockSettings) {
+        this.settings = settings
+        // Dropping the pending flag keeps a disabled screen-off lock from ending the session on
+        // the next foreground.
+        if (!settings.lockOnScreenOff) {
+            screenTurnedOff = false
+        }
     }
 
     fun onAuthenticating() {
@@ -91,6 +105,7 @@ object VaultSession {
 
     fun onScreenOff() {
         if (!isActive) return
+        if (!settings.lockOnScreenOff) return
         screenTurnedOff = true
     }
 
@@ -101,7 +116,9 @@ object VaultSession {
         if (!isActive) return false
         if (screenTurnedOff) return true
         val backgroundedAt = backgroundedAt ?: return false
-        return now - backgroundedAt >= BACKGROUND_TIMEOUT_MS
+        val lockAfterSeconds = settings.lockAfterSeconds
+        if (lockAfterSeconds < 0) return false
+        return now - backgroundedAt >= lockAfterSeconds * 1_000L
     }
 
     fun onAppForegrounded() {

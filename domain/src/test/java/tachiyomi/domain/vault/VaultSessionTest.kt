@@ -59,6 +59,93 @@ class VaultSessionTest {
     }
 
     @Test
+    fun `configured background timeout is applied`() {
+        VaultSession.init(active = true, settings = VaultLockSettings(lockAfterSeconds = 60))
+        VaultSession.onAuthenticated()
+
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 60_999L) shouldBe false
+        VaultSession.shouldEndSessionOnForeground(now = 61_000L) shouldBe true
+    }
+
+    @Test
+    fun `immediate timeout ends the session on any background`() {
+        VaultSession.init(active = true, settings = VaultLockSettings(lockAfterSeconds = VaultLockSettings.IMMEDIATELY))
+        VaultSession.onAuthenticated()
+
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 1_000L) shouldBe true
+    }
+
+    @Test
+    fun `never timeout keeps the session in the background`() {
+        VaultSession.init(active = true, settings = VaultLockSettings(lockAfterSeconds = VaultLockSettings.NEVER))
+        VaultSession.onAuthenticated()
+
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 100_000_000L) shouldBe false
+
+        // Screen-off locking is still enabled by default.
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe true
+    }
+
+    @Test
+    fun `disabling screen off lock keeps the session`() {
+        VaultSession.init(active = true, settings = VaultLockSettings(lockOnScreenOff = false))
+        VaultSession.onAuthenticated()
+
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe false
+
+        // The background timeout still applies.
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 31_000L) shouldBe true
+    }
+
+    @Test
+    fun `updating settings applies without restarting the session`() {
+        VaultSession.init(active = true)
+        VaultSession.onAuthenticated()
+
+        VaultSession.updateSettings(VaultLockSettings(lockAfterSeconds = 60))
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 31_000L) shouldBe false
+        VaultSession.shouldEndSessionOnForeground(now = 61_000L) shouldBe true
+    }
+
+    @Test
+    fun `disabling screen off lock clears a pending screen off`() {
+        VaultSession.init(active = true)
+        VaultSession.onAuthenticated()
+
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe true
+
+        VaultSession.updateSettings(VaultLockSettings(lockOnScreenOff = false))
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe false
+    }
+
+    @Test
+    fun `init resets custom lock settings`() {
+        VaultSession.init(
+            active = true,
+            settings = VaultLockSettings(
+                lockAfterSeconds = VaultLockSettings.NEVER,
+                lockOnScreenOff = false,
+            ),
+        )
+        VaultSession.init(active = true)
+
+        VaultSession.onAuthenticated()
+        VaultSession.onAppBackgrounded(now = 1_000L)
+        VaultSession.shouldEndSessionOnForeground(now = 31_000L) shouldBe true
+
+        VaultSession.onScreenOff()
+        VaultSession.shouldEndSessionOnForeground(now = 0L) shouldBe true
+    }
+
+    @Test
     fun `foregrounding resets the background timer`() {
         VaultSession.init(active = true)
         VaultSession.onAppBackgrounded(now = 1_000L)

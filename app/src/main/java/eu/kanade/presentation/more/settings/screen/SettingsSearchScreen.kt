@@ -300,6 +300,9 @@ private val settingScreens = listOf(
     SettingsBrowseScreen,
     SettingsDataScreen,
     SettingsSecurityScreen,
+    // KMK -->
+    SettingsVaultScreen,
+    // KMK <--
     // SY -->
     SettingsEhScreen,
     SettingsMangadexScreen,
