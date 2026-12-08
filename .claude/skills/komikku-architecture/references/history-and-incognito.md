@@ -147,8 +147,8 @@ Other history interactions:
 
 There are two independent switches:
 
-1. **Global**: `BasePreferences.incognitoMode()` in `app/src/main/java/eu/kanade/domain/base/BasePreferences.kt`, key `Preference.appStateKey("incognito_mode")` (app-state, not a normal user setting). Shown in More and in the app banner; the app also posts an ongoing notification with a broadcast action to disable it.
-2. **Per extension**: `SourcePreferences.incognitoExtensions()` in `app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt`, key `incognito_extensions`, a `Set<String>` of **APK package names**.
+1. **Global**: `BasePreferences.incognitoMode` in `app/src/main/java/eu/kanade/domain/base/BasePreferences.kt`, key `VaultSession.profileKey(Preference.appStateKey("incognito_mode"))` (app-state, not a normal user setting; it gains the `__vault` suffix inside the vault). Shown in More and in the app banner; the app also posts an ongoing notification with a broadcast action to disable it.
+2. **Per extension**: `SourcePreferences.incognitoExtensions` in `app/src/main/java/eu/kanade/domain/source/service/SourcePreferences.kt`, key `VaultSession.profileKey("incognito_extensions")`, a `Set<String>` of **APK package names** (profile-scoped).
 
 The per-extension switch is really per extension package, not per source: all sources shipped in one extension share it.
 
@@ -156,18 +156,18 @@ The per-extension switch is really per extension package, not per source: all so
 
 ```kotlin
 fun await(sourceId: Long?): Boolean {
-    if (basePreferences.incognitoMode().get()) return true
+    if (basePreferences.incognitoMode.get()) return true
     if (sourceId == null) return false
     return sourceManager.get(sourceId)?.isIncognitoModeEnabled() == true
 }
 
 fun subscribe(sourceId: Long?): Flow<Boolean> =
     if (sourceId == null) {
-        basePreferences.incognitoMode().changes()
+        basePreferences.incognitoMode.changes()
     } else {
         combine(
-            basePreferences.incognitoMode().changes(),
-            sourcePreferences.incognitoExtensions().changes(),
+            basePreferences.incognitoMode.changes(),
+            sourcePreferences.incognitoExtensions.changes(),
         ) { incognito, incognitoExtensions ->
             incognito || sourceManager.get(sourceId)?.isIncognitoModeEnabled(incognitoExtensions) == true
         }.distinctUntilChanged()
@@ -184,7 +184,7 @@ val extensionPackage = when {
     isEhBasedSource() -> EH_PACKAGE            // "eu.kanade.tachiyomi.extension.all.ehentai"
     else -> Injekt.get<ExtensionManager>().getExtensionPackage(id)
 }
-return extensionPackage in (incognitoExtensions ?: SourcePreferences.incognitoExtensions().get())
+return extensionPackage in (incognitoExtensions ?: Injekt.get<SourcePreferences>().incognitoExtensions.get())
 ```
 
 So built-in LocalSource and EH/EXH have synthetic package names; extension sources resolve through the installed extension map. A source that cannot be resolved returns false.
@@ -212,17 +212,17 @@ Reader (`ReaderViewModel`, `ReaderActivity`):
 - `updateHistory`: returns before `upsertHistory`; no `history` row and no session duration.
 - `updateTrackChapterRead`: returns before calling the tracker.
 - The read timer itself still runs (`restartReadTimer`); it is simply not persisted when paused.
-- Global incognito turned off while reading: `ReaderActivity` listens to `preferences.incognitoMode().changes().drop(1)` and calls `finish()`. Per-extension changes are **not** observed there, so an open reader keeps its snapshot.
+- Global incognito turned off while reading: `ReaderActivity` listens to `preferences.incognitoMode.changes().drop(1)` and calls `finish()`. Per-extension changes are **not** observed there, so an open reader keeps its snapshot.
 - MainActivity resets global incognito to `false` on a fresh launch (`savedInstanceState == null`) and pops BrowseSourceScreen/source-derived MangaScreen when global incognito turns off.
 
 Browsing:
 
-- `BrowseSourceScreenModel` and `SourceFeedScreenModel` subscribe to `GetIncognitoState.subscribe(source.id)` and only persist `sourcePreferences.lastUsedSource()` when not incognito.
+- `BrowseSourceScreenModel` and `SourceFeedScreenModel` subscribe to `GetIncognitoState.subscribe(source.id)` and only persist `sourcePreferences.lastUsedSource` when not incognito.
 - The toolbar shows the incognito state for the current source.
 
 Privacy/UI:
 
-- `SecureActivityDelegate` applies `FLAG_SECURE` when `SecurityPreferences.secureScreen()` is `ALWAYS`, or when it is `INCOGNITO` **and the global** incognito preference is on. Per-extension incognito does not turn on secure screen.
+- `SecureActivityDelegate` applies `FLAG_SECURE` while the private vault is active, when `SecurityPreferences.secureScreen` is `ALWAYS`, or when it is `INCOGNITO` **and the global** incognito preference is on. Per-extension incognito does not turn on secure screen.
 - `App` shows an ongoing notification while global incognito is enabled; its broadcast receiver sets global incognito to false.
 - Discord RPC hides manga title, chapter number/title, and thumbnail when the reader session is incognito; `DiscordRPCService.isIncognito` also honors `discordRPCIncognito()` and category-based `discordRPCIncognitoCategories()`.
 

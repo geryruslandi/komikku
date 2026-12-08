@@ -6,12 +6,12 @@
 | --- | --- | --- |
 | Gradle | 9.3.1 (wrapper) | `gradle/wrapper/gradle-wrapper.properties` |
 | JDK for builds | 21 | `.github/.java-version`, `CONTRIBUTING.md` |
-| JVM bytecode target | 17 | `buildSrc/.../AndroidConfig.kt` |
-| Kotlin | 2.4.20 | `gradle/kotlinx.versions.toml` |
-| Android Gradle Plugin | 8.13.2 | `gradle/androidx.versions.toml` |
-| Compile / target SDK | 36 / 36 | `AndroidConfig.kt` |
-| Min SDK | 26 | `AndroidConfig.kt` |
-| Application ID | `app.komikku` | `app/build.gradle.kts` |
+| JVM bytecode target | 17 | `gradle/mihon.versions.toml` (`java`), `gradle/build-logic/.../configurations/Kotlin.kt` |
+| Kotlin | 2.4.20 | `gradle/libs.versions.toml` |
+| Android Gradle Plugin | 8.13.2 | `gradle/libs.versions.toml` |
+| Compile / target SDK | 36 / 36 | `gradle/mihon.versions.toml` |
+| Min SDK | 26 | `gradle/mihon.versions.toml` |
+| Application ID | `app.gery.komikku` | `app/build.gradle.kts` |
 | Version | `versionName` / `versionCode` in `app/build.gradle.kts` (do not copy numbers into code) | `app/build.gradle.kts` |
 
 Build types and application ID suffixes:
@@ -58,34 +58,36 @@ app ──► domain ──► source-api
 | `flagkit` | Android library | Country flag drawables |
 | `telemetry` | Android library | Firebase/Crashlytics wrapper, no-op unless enabled |
 | `macrobenchmark` | Android test | Startup/performance benchmarks |
-| `buildSrc` | Kotlin DSL | Convention plugins, SDK/version config, Spotless, build tasks |
+| `gradle/build-logic` | Included build | Convention plugins, SDK/JVM config, Spotless, build tasks |
 
 Module names are available through Gradle typesafe project accessors: `projects.core.common`, `projects.i18nKmk`, `projects.sourceApi`, etc.
 
-## Build logic (`buildSrc`)
+## Build logic (`gradle/build-logic`)
 
-`buildSrc/src/main/kotlin/`:
+`gradle/build-logic` is an included build, wired from `settings.gradle.kts` with `pluginManagement { includeBuild("gradle/build-logic") }`. It has its own `libs` and `mihonx` catalogs (`gradle/build-logic/settings.gradle.kts`).
+
+Main files under `gradle/build-logic/src/main/kotlin/`:
 
 | File | Purpose |
 | --- | --- |
-| `mihon.android.application.gradle.kts` | App plugin: Android application + Kotlin Android + lint; sets target SDK, shared Android config, JUnit Platform tests |
-| `mihon.android.application.compose.gradle.kts` | Adds Compose support to an application |
-| `mihon.library.gradle.kts` | Library plugin: Android library + Kotlin Android + lint + tests |
-| `mihon.library.compose.gradle.kts` | Adds Compose support to a library |
-| `mihon.benchmark.gradle.kts` | Benchmark module plugin |
-| `mihon.code.lint.gradle.kts` | Spotless (ktlint, trailing whitespace, final newline); excludes non-base Moko locales |
-| `mihon/buildlogic/AndroidConfig.kt` | SDK levels, Java/JVM targets |
-| `mihon/buildlogic/BuildConfig.kt` | `-P` flags |
-| `mihon/buildlogic/ProjectExtensions.kt` | `configureAndroid`, `configureCompose`, `configureTest`, catalog accessors |
-| `mihon/buildlogic/Commands.kt` | Git-derived build fields |
-| `mihon/buildlogic/tasks/LocalesConfigTask.kt` | Generates locale config for Android 13+ |
+| `PluginAndroidApplication.kt` | App plugin: Android application + Kotlin Android + lint; shared Android config and JUnit Platform tests |
+| `PluginAndroidBase.kt` | Shared Android/Kotlin setup used by the other Android plugins |
+| `PluginAndroidLibrary.kt` | Library plugin: Android library + Kotlin Android + lint + tests |
+| `PluginAndroidTest.kt` | Android test module plugin |
+| `PluginComposeAndroid.kt` | Adds Compose support |
+| `PluginKotlinMultiplatform.kt` | KMP plugin used by `source-api` and `source-local` |
+| `PluginSpotless.kt` | Spotless (ktlint, trailing whitespace, final newline) |
+| `mihon/gradle/BuildConfig.kt` | `-P` flags |
+| `mihon/gradle/Commands.kt` | Git-derived build fields |
+| `mihon/gradle/configurations/Android.kt` | SDK/NDK levels and Android defaults |
+| `mihon/gradle/configurations/Kotlin.kt` | Java/JVM targets and compiler config |
+| `mihon/gradle/extensions/` | Catalog, plugin and project helpers |
+| `mihon/gradle/tasks/GenerateLocalesConfigTask.kt`, `ReplaceShortcutsPlaceholderTask.kt` | Resource/build tasks |
 
-Version catalogs are split by area and declared in `settings.gradle.kts`:
+Version catalogs are declared in `settings.gradle.kts`:
 
-- `gradle/libs.versions.toml` → `libs`
-- `gradle/kotlinx.versions.toml` → `kotlinx`
-- `gradle/androidx.versions.toml` → `androidx`
-- `gradle/compose.versions.toml` → `compose`
+- `gradle/libs.versions.toml` → `libs` (dependencies, Kotlin, AGP and plugin versions)
+- `gradle/mihon.versions.toml` → `mihonx` (min/compile/target SDK, NDK, Java, convention plugin IDs)
 - `gradle/sy.versions.toml` → `sylibs`
 
 `RepositoriesMode.FAIL_ON_PROJECT_REPOS` is enabled: declare repositories in `settings.gradle.kts`, not in module files.
@@ -135,6 +137,7 @@ app/src/main/java/
 │   ├── presentation/             # stateless Compose per feature
 │   │   ├── browse/ library/ manga/ history/ updates/ more/
 │   │   ├── reader/ (appbars, components, settings)
+│   │   ├── vault/                 # vault locked/unlock gate screens
 │   │   ├── theme/ components/ util/ ...
 │   └── tachiyomi/
 │       ├── App.kt                # Application, DI bootstrap, logging, Coil, WorkManager, migrations
@@ -152,7 +155,8 @@ app/src/main/java/
 │       │   ├── preference/
 │       │   ├── sync/             # WebDAV/Drive sync jobs
 │       │   ├── track/            # trackers
-│       │   └── updater/
+│       │   ├── updater/
+│       │   └── vault/            # profile switching, lifecycle lock, pending handoff
 │       ├── di/                   # AppModule, PreferenceModule, SYPreferenceModule
 │       ├── extension/            # ExtensionManager, api, installer, model, util
 │       ├── source/               # AndroidSourceManager, source extensions
@@ -162,7 +166,7 @@ app/src/main/java/
 │       │   ├── browse/           # extension, source browse/feed, migration
 │       │   ├── manga/            # details, merged, notes, track
 │       │   ├── reader/           # ReaderActivity/ViewModel, loader, viewer, settings
-│       │   ├── category/ download/ more/ setting/ webview/ deeplink/
+│       │   ├── category/ download/ more/ setting/ webview/ deeplink/ security/
 │       │   └── libraryUpdateError/
 │       ├── util/                 # chapter, lang, storage, system, view
 │       └── widget/               # legacy widget helpers + material dialogs
@@ -185,7 +189,7 @@ domain/src/main/java/
 ├── mihon/domain/                          # chapter, extension, manga, upcoming
 └── tachiyomi/domain/                      # backup, category, chapter, download, history,
                                            # library, libraryUpdateError, libraryUpdateErrorMessage,
-                                           # manga, release, source, storage, track, updates
+                                           # manga, release, source, storage, track, updates, vault
 
 data/src/main/java/
 ├── mihon/data/extension/                  # store network models/service/repository
@@ -198,7 +202,7 @@ data/src/main/sqldelight/tachiyomi/
 └── migrations/                            # 1.sqm ... N.sqm (append-only)
 ```
 
-`app/src/main/java/eu/kanade/tachiyomi` is the Mihon-era package root (namespace `eu.kanade.tachiyomi` even though the application ID is `app.komikku`).
+`app/src/main/java/eu/kanade/tachiyomi` is the Mihon-era package root (namespace `eu.kanade.tachiyomi` even though the application ID is `app.gery.komikku`).
 
 ## Where each layer belongs
 
@@ -222,13 +226,15 @@ Rules of thumb:
 `App.onCreate` (`app/src/main/java/eu/kanade/tachiyomi/App.kt`) roughly:
 
 1. `patchInjekt()`, telemetry init, crash handler, Conscrypt (API < 29), WebView data-dir suffix.
-2. Install Injekt modules in order: `PreferenceModule` → `AppModule` → `DomainModule` → `KMKDomainModule` → `SYPreferenceModule` → `SYDomainModule`.
-3. Logging (XLog/Logcat), notification channels, `ProcessLifecycleOwner` observer.
-4. Incognito flow: show/hide ongoing "disable incognito" notification and register/unregister its receiver.
-5. Initialize widget and WorkManager.
-6. `initializeMigrator()` runs app preference/settings migrations (`app/.../mihon/core/migration/`).
-7. `newImageLoader()` builds Coil with OkHttp, manga-cover fetchers/keyers, archive/page-preview fetchers, disk/memory cache.
-8. `onStart` triggers sync-on-resume and starts Discord RPC.
+2. Detect the main process; import `PreferenceModule`; `VaultSession.init` consumes the one-shot vault handoff; clear vault notifications when the active profile is the standard library; apply and observe the vault close settings.
+3. Import `AppModule` → `DomainModule` → `KMKDomainModule` → `SYPreferenceModule` → `SYDomainModule`.
+4. Logging (XLog/Logcat), notification channels, `ProcessLifecycleOwner` observer.
+5. Vault lifecycle in the main process: register `VaultActivityLifecycleCallbacks` and the `ACTION_SCREEN_OFF` receiver so backgrounding/screen-off locks the vault and the close timer/close-on-screen-off behavior runs.
+6. Incognito flow: show/hide ongoing "disable incognito" notification and register/unregister its receiver.
+7. Initialize widget and WorkManager.
+8. `initializeMigrator()` runs app preference/settings migrations (`app/.../mihon/core/migration/`); the vault has its own migration version key seeded from the standard profile.
+9. `newImageLoader()` builds Coil with OkHttp, manga-cover fetchers/keyers, archive/page-preview fetchers, disk/memory cache.
+10. `onStart` triggers sync-on-resume and starts Discord RPC.
 
 DI notes:
 
@@ -242,7 +248,7 @@ DI notes:
 - `MainActivity` is the single launcher activity and hosts `Navigator(HomeScreen)`.
 - `HomeScreen` owns the five tab roots via Voyager `TabNavigator`: Library, Updates, History, Browse, More.
 - Most features are Voyager `Screen`s pushed onto the navigator; settings are nested screens.
-- Not Voyager: `ReaderActivity` (reader window + `ReaderViewModel`), `WebViewActivity`, `CrashActivity`, `DeepLinkActivity`, `ExtensionInstallActivity`, `TrackLoginActivity`, `GoogleDriveLoginActivity`, EhLoginActivity, `UnlockActivity`.
+- Not Voyager: `ReaderActivity` (reader window + `ReaderViewModel`), `WebViewActivity`, `CrashActivity`, `DeepLinkActivity`, `ExtensionInstallActivity`, `TrackLoginActivity`, `GoogleDriveLoginActivity`, EhLoginActivity, `UnlockActivity`, `VaultUnlockActivity`.
 - Reader entry: `ReaderActivity.newIntent(context, mangaId, chapterId)`.
 - Reader is a separate activity because it has its own lifecycle, orientation, menu, and viewer state; `ReaderViewModel` uses a `viewModelScope`, not a ScreenModel scope.
 - Deep links and search intents are handled in `MainActivity` / `DeepLinkActivity`.
@@ -252,9 +258,9 @@ DI notes:
 - SQLDelight database class `tachiyomi.data.Database`; queries are generated from `.sq` files.
 - `DatabaseHandler` wraps driver access: `await`, `awaitList`, `awaitOne`, `awaitOneOrNull`, `subscribeToList`, `subscribeToOne`, paging. Repositories should use it rather than touching the driver directly.
 - Foreign keys are enabled. Cascades are relied on (e.g. chapters → history).
-- Driver: bundled SQLite by default; SQLCipher when `SecurityPreferences.encryptDatabase()` is on. DB name is `tachiyomi.db` or the encrypted `CbzCrypto.DATABASE_NAME`. `cacheSize = 0` in debug to keep Database Inspector usable.
+- Driver: bundled SQLite by default; SQLCipher when `SecurityPreferences.encryptDatabase` is on. DB name is `tachiyomi.db` (or `CbzCrypto.DATABASE_NAME` when encrypted). The private vault uses `tachiyomiVault.db` / `tachiyomiEncryptedVault.db`. `cacheSize = 0` in debug to keep Database Inspector usable.
 - Schema changes: add `migrations/<next>.sqm`, update the `.sq`, update mappers, run `:data:generateSqlDelightInterface`, then `verifySqlDelightMigration`. Never edit an existing migration.
-- Preferences use `PreferenceStore` (`AndroidPreferenceStore` over default `SharedPreferences`). App-state secrets use `Preference.appStateKey(...)`/`privateKey(...)` helpers. Add new preferences to the relevant `*Preferences` class rather than reading SharedPreferences directly.
+- Preferences use `PreferenceStore` (`AndroidPreferenceStore` over default `SharedPreferences`). App-state secrets use `Preference.appStateKey(...)`/`privateKey(...)` helpers. Add new preferences to the relevant `*Preferences` class rather than reading SharedPreferences directly. Id-based preferences (categories, manga ids, source selection) use `VaultSession.profileKey(...)`.
 - Long-lived state that must survive process death goes to the DB or preferences; do not rely on `GlobalScope` singletons.
 
 ## Internationalization
@@ -303,8 +309,8 @@ DI notes:
 
 ### Add a preference
 
-1. Add a getter to the matching `*Preferences` class (e.g. `LibraryPreferences`, `HistoryPreferences`, `SourcePreferences`, `BasePreferences`).
-2. Use a stable string key; use `Preference.appStateKey(...)` for app-state values that should not be backed up as user settings.
+1. Add a property to the matching `*Preferences` class (e.g. `LibraryPreferences`, `HistoryPreferences`, `SourcePreferences`, `BasePreferences`).
+2. Use a stable string key; use `Preference.appStateKey(...)` for app-state values that should not be backed up as user settings, and `VaultSession.profileKey(...)` for values that hold ids from the active database.
 3. Expose it in a settings screen and migrate old keys if renaming.
 
 ### Add a string
@@ -317,7 +323,7 @@ DI notes:
 
 - `settings.gradle.kts` – included modules, version catalogs, repositories.
 - `app/build.gradle.kts` – application ID, versions, build types, dependencies.
-- `buildSrc/src/main/kotlin/mihon/buildlogic/` – SDK/JVM/flags/build helpers.
+- `gradle/build-logic/src/main/kotlin/` – SDK/JVM/flags/build helpers and convention plugins.
 - `App.kt` – startup and DI.
 - `app/src/main/java/eu/kanade/tachiyomi/di/AppModule.kt` – singleton graph.
 - `app/src/main/java/eu/kanade/domain/{DomainModule,KMKDomainModule,SYDomainModule}.kt` – interactor factories.

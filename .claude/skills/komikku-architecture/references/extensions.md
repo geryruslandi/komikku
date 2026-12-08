@@ -160,7 +160,7 @@ Store UI: `Settings → Browse → Extension stores` (`ExtensionStoresScreenMode
 
 `AndroidSourceManager` (`app/src/main/java/eu/kanade/tachiyomi/source/AndroidSourceManager.kt`):
 
-- Collects `ExtensionManager.installedExtensionsFlow` combined with `ExhPreferences.enableExhentai()` and `isHentaiEnabled()`.
+- Collects `ExtensionManager.installedExtensionsFlow` combined with `ExhPreferences.enableExhentai` and `isHentaiEnabled`.
 - Builds a `ConcurrentHashMap<Long, Source>` starting with `LocalSource` (`id = 0`), E-Hentai/ExHentai built-in sources when hentai is enabled, and `MergedSource` (`id = 6969`).
 - Adds every installed extension source (`extension.sources`), wrapping delegated sources (`Pururin`, `MangaDex`, `8Muses`, `NHentai`, `LANraragi`) in `EnhancedHttpSource` when the qualified class matches.
 - Removes blacklisted source ids (`BlacklistedSources.BLACKLISTED_EXT_SOURCES`) with the hentai-enabled gate; `HIDDEN_SOURCES` is used separately by `getVisibleSources()`/`getVisibleOnlineSources()`.
@@ -174,7 +174,7 @@ Source IDs are the contract: `mangas.source` stores `Source.id`. Removing an ext
 ## Extension settings and UI
 
 - `ExtensionsTab` / `ExtensionsScreenModel` / `ExtensionFilterScreenModel`: list installed/updates/untrusted/available, filter by language/NSFW, trust dialog, install/update/uninstall, update all.
-- `ExtensionDetailsScreenModel`: details, trust, uninstall, source list, incognito switch (`preferences.incognitoExtensions().changes()`), clear cookies, source preferences entry.
+- `ExtensionDetailsScreenModel`: details, trust, uninstall, source list, incognito switch (`preferences.incognitoExtensions.changes()`), clear cookies, source preferences entry.
 - `SourcePreferencesScreen`: per-source settings stored through preferences; `clearCookies` removes cookies for the source's URLs.
 - `GetExtensionsByType` partitions installed into updates + installed, and exposes untrusted + available (excluding package+signature already installed/untrusted, filtered by language and NSFW). Available entries are flattened per source for the list (`pkgName = "<pkg>-<sourceId>"` for display only).
 - Advanced settings can revoke all trusted extensions.
@@ -194,7 +194,7 @@ Source IDs are the contract: `mangas.source` stores `Source.id`. Removing an ext
 - Installers: `app/.../extension/installer/Installer.kt`, `PackageInstallerInstaller.kt`, `ShizukuInstaller.kt`.
 - Models: `domain/src/main/java/eu/kanade/tachiyomi/extension/model/Extension.kt`, `ExtensionMatching.kt`, `app/.../extension/model/InstallStep.kt`, `LoadResult.kt`.
 - API/update check: `app/.../extension/api/ExtensionApi.kt`, `ExtensionUpdateNotifier.kt`.
-- Trust: `app/.../domain/extension/interactor/TrustExtension.kt`, `SourcePreferences.trustedExtensions()`.
+- Trust: `app/.../domain/extension/interactor/TrustExtension.kt`, `SourcePreferences.trustedExtensions`.
 - Stores: `data/.../mihon/data/extension/service/ExtensionStoreService.kt`, `repository/ExtensionStoreRepositoryImpl.kt`, `model/NetworkExtensionStore.kt`, `NetworkLegacyExtensionRepo.kt`, `NetworkLegacyExtension.kt`; `domain/.../mihon/domain/extension/`; `extension_store.sq`.
 - Source registration: `app/src/main/java/eu/kanade/tachiyomi/source/AndroidSourceManager.kt`, `SourceExtensions.kt`, `data/src/main/sqldelight/tachiyomi/data/sources.sq`, `data/src/main/java/tachiyomi/data/source/StubSourceRepositoryImpl.kt`, `domain/.../source/model/StubSource.kt`.
 - Source ABI: `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/` (`Source.kt`, `CatalogueSource.kt`, `HttpSource.kt`, `SourceFactory.kt`), `source-api/.../exh/source/SourceIds.kt`.
