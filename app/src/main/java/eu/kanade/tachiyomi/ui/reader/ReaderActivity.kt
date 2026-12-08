@@ -649,8 +649,8 @@ class ReaderActivity : BaseActivity() {
 
         val isHttpSource = viewModel.getSource() is HttpSource
         // KMK -->
-        val vaultTimeoutPaused by VaultSession.isBackgroundTimeoutDisabled.collectAsState()
-        val showVaultTimeoutButton = VaultSession.canPauseBackgroundTimeout
+        val vaultCloseTimeoutPaused by VaultSession.isCloseTimeoutPaused.collectAsState()
+        val showVaultCloseTimeoutButton = VaultSession.canPauseCloseTimeout
         // KMK <--
 
         val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
@@ -763,15 +763,15 @@ class ReaderActivity : BaseActivity() {
             onClickShiftPage = ::shiftDoublePages,
             // SY <--
             // KMK -->
-            vaultTimeoutPaused = vaultTimeoutPaused.takeIf { showVaultTimeoutButton },
-            onToggleVaultTimeout = {
-                val disabled = VaultSession.toggleBackgroundTimeout()
+            vaultCloseTimeoutPaused = vaultCloseTimeoutPaused.takeIf { showVaultCloseTimeoutButton },
+            onToggleVaultCloseTimeout = {
+                val paused = VaultSession.toggleCloseTimeout()
                 menuToggleToast?.cancel()
                 menuToggleToast = toast(
-                    if (disabled) {
-                        KMR.strings.private_vault_timeout_paused
+                    if (paused) {
+                        KMR.strings.private_vault_close_timeout_paused
                     } else {
-                        KMR.strings.private_vault_timeout_resumed
+                        KMR.strings.private_vault_close_timeout_resumed
                     },
                 )
             },

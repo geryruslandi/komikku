@@ -10,7 +10,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.vault.VaultSession
 
 /**
- * Records the moment the app moves to the background using the activity lifecycle.
+ * Records when the app moves to the background and locks the vault using the activity lifecycle.
  *
  * [androidx.lifecycle.ProcessLifecycleOwner] dispatches its stop event 700 ms after the last
  * activity stops. Work-profile freezers can freeze the cached process before that, so the event

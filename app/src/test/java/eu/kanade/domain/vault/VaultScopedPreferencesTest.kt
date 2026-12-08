@@ -108,19 +108,19 @@ class VaultScopedPreferencesTest {
     }
 
     @Test
-    fun `vault lock settings are shared between profiles`() {
+    fun `vault close settings are shared between profiles`() {
         VaultSession.init(active = true)
         VaultPreferences(preferenceStore).apply {
-            lockAfter.key() shouldBe VaultPreferences.KEY_LOCK_AFTER
-            lockOnScreenOff.key() shouldBe VaultPreferences.KEY_LOCK_ON_SCREEN_OFF
+            closeAfter.key() shouldBe VaultPreferences.KEY_CLOSE_AFTER
+            closeOnScreenOff.key() shouldBe VaultPreferences.KEY_CLOSE_ON_SCREEN_OFF
         }
 
         VaultSession.init(active = false)
         VaultPreferences(preferenceStore).apply {
-            lockAfter.key() shouldBe VaultPreferences.KEY_LOCK_AFTER
-            lockOnScreenOff.key() shouldBe VaultPreferences.KEY_LOCK_ON_SCREEN_OFF
-            VaultSession.isVaultKey(lockAfter.key()) shouldBe false
-            VaultSession.isVaultKey(lockOnScreenOff.key()) shouldBe false
+            closeAfter.key() shouldBe VaultPreferences.KEY_CLOSE_AFTER
+            closeOnScreenOff.key() shouldBe VaultPreferences.KEY_CLOSE_ON_SCREEN_OFF
+            VaultSession.isVaultKey(closeAfter.key()) shouldBe false
+            VaultSession.isVaultKey(closeOnScreenOff.key()) shouldBe false
         }
     }
 

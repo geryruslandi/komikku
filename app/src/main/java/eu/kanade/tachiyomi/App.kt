@@ -96,7 +96,7 @@ import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.storage.service.StorageManager
-import tachiyomi.domain.vault.VaultLockSettings
+import tachiyomi.domain.vault.VaultCloseSettings
 import tachiyomi.domain.vault.VaultSession
 import tachiyomi.domain.vault.service.VaultPreferences
 import tachiyomi.i18n.MR
@@ -176,25 +176,25 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 false
             },
         )
-        // The vault may have ended without going through VaultManager.lock (crash, process kill).
+        // The vault may have ended without going through VaultManager.close (crash, process kill).
         if (isMainProcess && !VaultSession.isActive) {
             cancelVaultNotifications()
         }
-        // The configured lock behavior applies to this process. Collect changes so edits made in
-        // Settings take effect without restarting the vault session.
+        // The configured closing behavior applies to this process. Collect changes so edits made
+        // in Settings take effect without restarting the vault session.
         if (isMainProcess) {
             val vaultPreferences = Injekt.get<VaultPreferences>()
-            VaultSession.updateSettings(vaultPreferences.lockSettings())
+            VaultSession.updateCloseSettings(vaultPreferences.closeSettings())
             combine(
-                vaultPreferences.lockAfter.changes(),
-                vaultPreferences.lockOnScreenOff.changes(),
-            ) { lockAfter, lockOnScreenOff ->
-                VaultLockSettings(
-                    lockAfterSeconds = lockAfter,
-                    lockOnScreenOff = lockOnScreenOff,
+                vaultPreferences.closeAfter.changes(),
+                vaultPreferences.closeOnScreenOff.changes(),
+            ) { closeAfter, closeOnScreenOff ->
+                VaultCloseSettings(
+                    closeAfterSeconds = closeAfter,
+                    closeOnScreenOff = closeOnScreenOff,
                 )
             }
-                .onEach(VaultSession::updateSettings)
+                .onEach(VaultSession::updateCloseSettings)
                 .launchIn(ProcessLifecycleOwner.get().lifecycleScope)
         }
         // KMK <--
@@ -227,9 +227,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
 
         // KMK -->
-        // The vault session can end when the screen turns off, if that behavior is enabled,
-        // regardless of the trigger (screen timeout, power button, cover, ...). The actual switch
-        // to the standard library happens when the app next comes to the foreground.
+        // The vault locks when the screen turns off and, if that behavior is enabled, closes and
+        // returns to the standard library. The actual switch happens when the app next comes to
+        // the foreground.
         if (isMainProcess) {
             // Record the background timestamp from the last activity's stop, before a
             // work-profile freezer can cache the process.

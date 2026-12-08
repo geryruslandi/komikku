@@ -562,7 +562,7 @@ private fun PrivateVaultDialog(
         title = {
             Text(
                 text = stringResource(
-                    if (vaultActive) KMR.strings.private_vault_lock else KMR.strings.private_vault_enter,
+                    if (vaultActive) KMR.strings.private_vault_close else KMR.strings.private_vault_enter,
                 ),
             )
         },
@@ -570,7 +570,7 @@ private fun PrivateVaultDialog(
             Text(
                 text = stringResource(
                     if (vaultActive) {
-                        KMR.strings.private_vault_lock_confirm
+                        KMR.strings.private_vault_close_confirm
                     } else {
                         KMR.strings.private_vault_enter_confirm
                     },
@@ -581,7 +581,7 @@ private fun PrivateVaultDialog(
             TextButton(onClick = onConfirm) {
                 Text(
                     text = stringResource(
-                        if (vaultActive) KMR.strings.private_vault_lock else KMR.strings.private_vault_enter,
+                        if (vaultActive) KMR.strings.private_vault_close else KMR.strings.private_vault_enter,
                     ),
                 )
             }

@@ -104,8 +104,8 @@ fun ReaderAppBars(
     onClickShiftPage: () -> Unit,
     // SY <--
     // KMK -->
-    vaultTimeoutPaused: Boolean?,
-    onToggleVaultTimeout: () -> Unit,
+    vaultCloseTimeoutPaused: Boolean?,
+    onToggleVaultCloseTimeout: () -> Unit,
     // KMK <--
 ) {
     val isRtl = viewer is R2LPagerViewer
@@ -297,8 +297,8 @@ fun ReaderAppBars(
                     onClickShiftPage = onClickShiftPage,
                     // SY <--
                     // KMK -->
-                    vaultTimeoutPaused = vaultTimeoutPaused,
-                    onToggleVaultTimeout = onToggleVaultTimeout,
+                    vaultCloseTimeoutPaused = vaultCloseTimeoutPaused,
+                    onToggleVaultCloseTimeout = onToggleVaultCloseTimeout,
                     // KMK <--
                 )
             }

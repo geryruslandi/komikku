@@ -36,7 +36,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.domain.vault.VaultLockSettings
+import tachiyomi.domain.vault.VaultCloseSettings
 import tachiyomi.domain.vault.VaultSession
 import tachiyomi.domain.vault.service.VaultPreferences
 import tachiyomi.i18n.MR
@@ -65,47 +65,47 @@ object SettingsVaultScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val vaultPreferences = remember { Injekt.get<VaultPreferences>() }
         return buildList(2) {
-            add(getLockBehaviorGroup(vaultPreferences))
+            add(getCloseBehaviorGroup(vaultPreferences))
             add(getBackupAndRestoreGroup())
         }
     }
 
     @Composable
-    private fun getLockBehaviorGroup(
+    private fun getCloseBehaviorGroup(
         vaultPreferences: VaultPreferences,
     ): Preference.PreferenceGroup {
-        val lockAfterEntries = persistentMapOf(
-            VaultLockSettings.IMMEDIATELY to stringResource(
-                KMR.strings.private_vault_lock_after_immediately,
+        val closeAfterEntries = persistentMapOf(
+            VaultCloseSettings.IMMEDIATELY to stringResource(
+                KMR.strings.private_vault_close_after_immediately,
             ),
-            15 to stringResource(KMR.strings.private_vault_lock_after_seconds, 15),
-            VaultLockSettings.DEFAULT_LOCK_AFTER_SECONDS to stringResource(
-                KMR.strings.private_vault_lock_after_seconds,
-                VaultLockSettings.DEFAULT_LOCK_AFTER_SECONDS,
+            15 to stringResource(KMR.strings.private_vault_close_after_seconds, 15),
+            VaultCloseSettings.DEFAULT_CLOSE_AFTER_SECONDS to stringResource(
+                KMR.strings.private_vault_close_after_seconds,
+                VaultCloseSettings.DEFAULT_CLOSE_AFTER_SECONDS,
             ),
             60 to pluralStringResource(MR.plurals.lock_after_mins, count = 1, 1),
             120 to pluralStringResource(MR.plurals.lock_after_mins, count = 2, 2),
             300 to pluralStringResource(MR.plurals.lock_after_mins, count = 5, 5),
             600 to pluralStringResource(MR.plurals.lock_after_mins, count = 10, 10),
             1800 to pluralStringResource(MR.plurals.lock_after_mins, count = 30, 30),
-            VaultLockSettings.NEVER to stringResource(MR.strings.lock_never),
+            VaultCloseSettings.NEVER to stringResource(MR.strings.lock_never),
         )
 
         return Preference.PreferenceGroup(
-            title = stringResource(KMR.strings.private_vault_lock_behavior),
+            title = stringResource(KMR.strings.private_vault_close_behavior),
             preferenceItems = persistentListOf(
                 Preference.PreferenceItem.InfoPreference(
-                    stringResource(KMR.strings.private_vault_auto_lock_info),
+                    stringResource(KMR.strings.private_vault_close_info),
                 ),
                 Preference.PreferenceItem.ListPreference(
-                    preference = vaultPreferences.lockAfter,
-                    entries = lockAfterEntries,
-                    title = stringResource(KMR.strings.private_vault_lock_after),
+                    preference = vaultPreferences.closeAfter,
+                    entries = closeAfterEntries,
+                    title = stringResource(KMR.strings.private_vault_close_after),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = vaultPreferences.lockOnScreenOff,
-                    title = stringResource(KMR.strings.private_vault_lock_on_screen_off),
-                    subtitle = stringResource(KMR.strings.private_vault_lock_on_screen_off_summary),
+                    preference = vaultPreferences.closeOnScreenOff,
+                    title = stringResource(KMR.strings.private_vault_close_on_screen_off),
+                    subtitle = stringResource(KMR.strings.private_vault_close_on_screen_off_summary),
                 ),
             ),
         )
@@ -156,8 +156,8 @@ object SettingsVaultScreen : SearchableSettings {
         if (showLockDialog) {
             AlertDialog(
                 onDismissRequest = { showLockDialog = false },
-                title = { Text(text = stringResource(KMR.strings.private_vault_lock)) },
-                text = { Text(text = stringResource(KMR.strings.private_vault_lock_confirm)) },
+                title = { Text(text = stringResource(KMR.strings.private_vault_close)) },
+                text = { Text(text = stringResource(KMR.strings.private_vault_close_confirm)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -235,8 +235,8 @@ object SettingsVaultScreen : SearchableSettings {
                     },
                 ),
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(KMR.strings.private_vault_lock),
-                    subtitle = stringResource(KMR.strings.private_vault_lock_summary),
+                    title = stringResource(KMR.strings.private_vault_close),
+                    subtitle = stringResource(KMR.strings.private_vault_close_summary),
                     onClick = { showLockDialog = true },
                 ),
                 Preference.PreferenceItem.InfoPreference(

@@ -52,8 +52,8 @@ fun ReaderBottomBar(
     onClickShiftPage: () -> Unit,
     // SY <--
     // KMK -->
-    vaultTimeoutPaused: Boolean?,
-    onToggleVaultTimeout: () -> Unit,
+    vaultCloseTimeoutPaused: Boolean?,
+    onToggleVaultCloseTimeout: () -> Unit,
     // KMK <--
     modifier: Modifier = Modifier,
 ) {
@@ -67,22 +67,22 @@ fun ReaderBottomBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // KMK -->
-        if (vaultTimeoutPaused != null) {
-            IconButton(onClick = onToggleVaultTimeout) {
+        if (vaultCloseTimeoutPaused != null) {
+            IconButton(onClick = onToggleVaultCloseTimeout) {
                 Icon(
-                    imageVector = if (vaultTimeoutPaused) {
+                    imageVector = if (vaultCloseTimeoutPaused) {
                         Icons.Outlined.TimerOff
                     } else {
                         Icons.Outlined.Timer
                     },
                     contentDescription = stringResource(
-                        if (vaultTimeoutPaused) {
-                            KMR.strings.private_vault_timeout_resume
+                        if (vaultCloseTimeoutPaused) {
+                            KMR.strings.private_vault_close_timeout_resume
                         } else {
-                            KMR.strings.private_vault_timeout_pause
+                            KMR.strings.private_vault_close_timeout_pause
                         },
                     ),
-                    tint = if (vaultTimeoutPaused) {
+                    tint = if (vaultCloseTimeoutPaused) {
                         MaterialTheme.colorScheme.tertiary
                     } else {
                         iconColor
