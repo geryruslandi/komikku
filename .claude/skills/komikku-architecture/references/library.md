@@ -165,6 +165,7 @@ Deleting a manga (`DeleteMangaById`) cascades chapters → history via foreign k
 - **History**: `historyView` and `libraryView` both use `history.last_read`; library counters do not include history rows. Removing a manga from the library does not delete history.
 - **Incognito**: reading in incognito still updates `chapters.read`/`last_page_read`, so library unread badges and resume position move, while the History tab gets no new entry. Existing library state is otherwise untouched.
 - **Extensions**: `mangas.source` is a source id; removing/uninstalling an extension does not remove library rows. Stub sources keep the manga identifiable and listed (see [extensions.md](extensions.md)).
+- **Private vault**: each profile has its own `mangas`, `categories`, `history` and downloads; nothing crosses databases. Vault-exclusive extensions are hidden from the standard profile at the extension layer (see [vault.md](vault.md)).
 - **Merged manga**: the synthetic library entry has `source = 6969`; its counts come from children. Deleting children is guarded in cleanup.
 
 ## Key files
