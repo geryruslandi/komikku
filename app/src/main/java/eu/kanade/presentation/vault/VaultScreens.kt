@@ -1,5 +1,6 @@
 package eu.kanade.presentation.vault
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,19 +18,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
- * Neutral screen shown behind the device credential prompt. It must never render vault content.
+ * Neutral screen drawn over the vault UI while the vault is locked.
+ *
+ * The UI kept alive behind it must stay covered, non-interactive and hidden from accessibility
+ * until the device credential is verified. Back is consumed so it cannot pop the retained
+ * navigation stack; leaving the vault is an explicit action.
  */
 @Composable
 fun VaultLockedScreen(
     onUnlock: () -> Unit,
     onUseStandardLibrary: () -> Unit,
 ) {
+    BackHandler {}
     VaultGateContent(
         message = stringResource(KMR.strings.private_vault_locked),
         showUnlock = true,
@@ -69,7 +76,10 @@ private fun VaultGateContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            // The topmost sibling becomes the pointer hit target, so taps and gestures cannot
+            // reach the UI kept alive underneath a locked screen.
+            .pointerInput(Unit) {},
         contentAlignment = Alignment.Center,
     ) {
         Column(
