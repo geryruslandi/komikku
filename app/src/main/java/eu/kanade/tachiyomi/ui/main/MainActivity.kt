@@ -796,7 +796,7 @@ class MainActivity : BaseActivity() {
                             RestoreBackupScreen(
                                 uri = intent.data.toString(),
                                 isVault = true,
-                                titleRes = KMR.strings.private_vault_import,
+                                isVaultImport = true,
                             )
                         } else {
                             RestoreBackupScreen(intent.data.toString())

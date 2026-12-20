@@ -24,7 +24,6 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.util.Screen
@@ -46,11 +45,7 @@ class RestoreBackupScreen(
     private val uri: String,
     // KMK -->
     private val isVault: Boolean = false,
-    private val titleRes: StringResource = if (isVault) {
-        KMR.strings.private_vault_restore
-    } else {
-        MR.strings.pref_restore_backup
-    },
+    private val isVaultImport: Boolean = false,
     // KMK <--
 ) : Screen() {
 
@@ -60,6 +55,14 @@ class RestoreBackupScreen(
         val navigator = LocalNavigator.currentOrThrow
         val model = rememberScreenModel { RestoreBackupScreenModel(context, uri, isVault) }
         val state by model.state.collectAsState()
+        // KMK -->
+        // Screens are saved with Java serialization, so keep only serializable fields on the screen.
+        val titleRes = when {
+            isVaultImport -> KMR.strings.private_vault_import
+            isVault -> KMR.strings.private_vault_restore
+            else -> MR.strings.pref_restore_backup
+        }
+        // KMK <--
 
         Scaffold(
             topBar = {
