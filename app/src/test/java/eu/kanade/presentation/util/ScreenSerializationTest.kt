@@ -4,6 +4,7 @@ import cafe.adriel.voyager.core.screen.Screen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import io.kotest.matchers.shouldBe
@@ -27,6 +28,19 @@ class ScreenSerializationTest {
         val restored = screen.roundTrip().shouldBeInstanceOf<AboutScreen>()
 
         restored.key shouldBe screen.key
+    }
+
+    @Test
+    fun `restore backup screens restore with the same key`() {
+        listOf(
+            RestoreBackupScreen("content://backup"),
+            RestoreBackupScreen("content://backup", isVault = true),
+            RestoreBackupScreen("content://backup", isVault = true, isVaultImport = true),
+        ).forEach { screen ->
+            val restored = screen.roundTrip().shouldBeInstanceOf<RestoreBackupScreen>()
+
+            restored.key shouldBe screen.key
+        }
     }
 
     @Test

@@ -148,7 +148,7 @@ object SettingsVaultScreen : SearchableSettings {
                 RestoreBackupScreen(
                     uri = it.toString(),
                     isVault = true,
-                    titleRes = KMR.strings.private_vault_import,
+                    isVaultImport = true,
                 ),
             )
         }

@@ -174,7 +174,9 @@ class AndroidSourceManager(
             // KMK <--
             val enhancedSource = EnhancedHttpSource(
                 this,
-                delegate.newSourceClass.constructors.find { it.parameters.size == 2 }!!.call(this, context),
+                // KMK -->
+                delegate.create(this, context),
+                // KMK <--
             )
 
             currentDelegatedSources[enhancedSource.originalSource.id] = DelegatedSource(
@@ -329,7 +331,20 @@ class AndroidSourceManager(
             val originalSourceIds: Set<Long>,
             // KMK <--
             val newSourceClass: KClass<out DelegatedHttpSource>,
-        )
+        ) {
+            // KMK -->
+            // Construct directly instead of through Kotlin reflection so R8 keeps the constructors and
+            // KFunction.call cannot fail with KotlinReflectionInternalError in release builds.
+            fun create(delegate: HttpSource, context: Context): DelegatedHttpSource = when (newSourceClass) {
+                Pururin::class -> Pururin(delegate, context)
+                MangaDex::class -> MangaDex(delegate, context)
+                EightMuses::class -> EightMuses(delegate, context)
+                NHentai::class -> NHentai(delegate, context)
+                Lanraragi::class -> Lanraragi(delegate, context)
+                else -> error("Unsupported delegated source $newSourceClass")
+            }
+            // KMK <--
+        }
     }
 
     private class ListenMutableMap<K, V>(
