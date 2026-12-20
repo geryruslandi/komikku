@@ -109,6 +109,7 @@ fun ExtensionStoresScreen(
             onClickEnable = onClickEnable,
             onClickDisable = onClickDisable,
             disabledRepos = state.disabledRepos,
+            isVaultActive = state.isVaultActive,
             // KMK <--
         )
     }

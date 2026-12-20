@@ -79,7 +79,7 @@ class ExtensionStoresScreen(
             is ExtensionStoreDialog.Delete -> {
                 ExtensionStoreDeleteDialog(
                     onDismissRequest = screenModel::dismissDialog,
-                    onDelete = { screenModel.deleteRepo(dialog.store.indexUrl) },
+                    onDelete = { screenModel.deleteRepo(dialog.store) },
                     storeName = dialog.store.name,
                     storeIndexUrl = dialog.store.indexUrl,
                 )

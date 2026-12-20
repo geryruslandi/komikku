@@ -304,6 +304,13 @@ internal object ExtensionLoader {
         }
 
         val signatures = getSignatures(pkgInfo)
+        // KMK -->
+        val matchingStore = signatures
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { sigs ->
+                stores.firstOrNull { store -> sigs.all { it == store.signingKey } }
+            }
+        // KMK <--
         if (signatures.isNullOrEmpty()) {
             logcat(LogPriority.WARN) { "Package $pkgName isn't signed" }
             return LoadResult.Error
@@ -316,9 +323,7 @@ internal object ExtensionLoader {
                 libVersion,
                 signatures.last(),
                 // KMK -->
-                storeName = stores.firstOrNull { store ->
-                    signatures.all { it == store.signingKey }
-                }?.label,
+                storeName = matchingStore?.label,
                 // KMK <--
             )
             logcat(LogPriority.WARN) { "Extension $pkgName isn't trusted" }
@@ -383,9 +388,8 @@ internal object ExtensionLoader {
             isShared = extensionInfo.isShared,
             // KMK -->
             signatureHash = signatures.last(),
-            storeName = stores.firstOrNull { store ->
-                signatures.all { it == store.signingKey }
-            }?.label,
+            storeName = matchingStore?.label,
+            store = matchingStore,
             // KMK <--
         )
         return LoadResult.Success(extension)

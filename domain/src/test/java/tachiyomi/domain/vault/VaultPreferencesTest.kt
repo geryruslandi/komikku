@@ -26,4 +26,15 @@ class VaultPreferencesTest {
         VaultSession.init(active = true)
         VaultPreferences.isHidden("pkg.app", exclusive) shouldBe false
     }
+
+    @Test
+    fun `extensions from stores are vault-exclusive only in the vault profile`() {
+        VaultSession.init(active = false)
+        VaultPreferences.isFromVaultStore(hasStore = true) shouldBe false
+        VaultPreferences.isFromVaultStore(hasStore = false) shouldBe false
+
+        VaultSession.init(active = true)
+        VaultPreferences.isFromVaultStore(hasStore = true) shouldBe true
+        VaultPreferences.isFromVaultStore(hasStore = false) shouldBe false
+    }
 }

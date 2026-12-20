@@ -50,6 +50,8 @@ class VaultPreferences(
     /**
      * Extensions (package names) that only appear while the private vault is active.
      *
+     * Extensions installed from a store in the vault are added automatically.
+     *
      * Deliberately not wrapped in [VaultSession.profileKey]: both profiles read the same set.
      */
     val vaultExclusiveExtensions: Preference<Set<String>> =
@@ -72,5 +74,15 @@ class VaultPreferences(
             exclusive: Set<String>,
             vaultActive: Boolean = VaultSession.isActive,
         ): Boolean = !vaultActive && pkgName in exclusive
+
+        /**
+         * Whether an extension associated with a saved store (when [hasStore] is true) is
+         * vault-exclusive. Every store saved while the vault is active belongs to the vault-only
+         * database, so its extensions are always vault-exclusive; standard stores never are.
+         */
+        fun isFromVaultStore(
+            hasStore: Boolean,
+            vaultActive: Boolean = VaultSession.isActive,
+        ): Boolean = vaultActive && hasStore
     }
 }

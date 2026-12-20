@@ -146,6 +146,8 @@ Modern stores can point at a separate `extensionListUrl`; legacy stores list ext
 
 Store UI: `Settings → Browse → Extension stores` (`ExtensionStoresScreenModel`, `presentation/.../browse/components/`). Stores can be added, removed, disabled, refreshed; `extensionStores` can be included in backups.
 
+In the private vault, every store saved in the vault database is vault-exclusive: extensions installed or updated from any of them are automatically added to `VaultPreferences.vaultExclusiveExtensions`, and extension details lock their per-extension switch while the store exists. There is no store-level toggle in the UI; `ExtensionManager.onExtensionStoreRemoved` clears the store association when a store is removed (the extension mark persists). See [vault.md](vault.md).
+
 ## Loading, registration, and stub sources
 
 `ExtensionManager`:

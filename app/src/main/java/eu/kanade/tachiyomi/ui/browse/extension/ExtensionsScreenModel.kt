@@ -63,7 +63,8 @@ class ExtensionsScreenModel(
                         // KMK <--
                     ] ?: InstallStep.Idle,
                     // KMK -->
-                    isVaultExclusive = it.pkgName in vaultExclusive,
+                    isVaultExclusive = it.pkgName in vaultExclusive ||
+                        extensionManager.isFromVaultExclusiveStore(it),
                     // KMK <--
                 )
             }

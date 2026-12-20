@@ -171,6 +171,7 @@ fun ExtensionDetailsScreen(
             onClickIncognito = onClickIncognito,
             // KMK -->
             isVaultExclusive = state.isVaultExclusive,
+            isFromVaultExclusiveStore = state.isFromVaultExclusiveStore,
             isVaultActive = state.isVaultActive,
             onClickVaultExclusive = onClickVaultExclusive,
             // KMK <--
@@ -190,6 +191,7 @@ private fun ExtensionDetails(
     onClickIncognito: (Boolean) -> Unit,
     // KMK -->
     isVaultExclusive: Boolean,
+    isFromVaultExclusiveStore: Boolean,
     isVaultActive: Boolean,
     onClickVaultExclusive: (Boolean) -> Unit,
     // KMK <--
@@ -231,6 +233,7 @@ private fun ExtensionDetails(
                 onExtIncognitoChange = onClickIncognito,
                 // KMK -->
                 isVaultExclusive = isVaultExclusive,
+                isFromVaultExclusiveStore = isFromVaultExclusiveStore,
                 isVaultActive = isVaultActive,
                 onExtVaultExclusiveChange = onClickVaultExclusive,
                 // KMK <--
@@ -268,6 +271,7 @@ private fun DetailsHeader(
     onExtIncognitoChange: (Boolean) -> Unit,
     // KMK -->
     isVaultExclusive: Boolean,
+    isFromVaultExclusiveStore: Boolean,
     isVaultActive: Boolean,
     onExtVaultExclusiveChange: (Boolean) -> Unit,
     // KMK <--
@@ -430,14 +434,21 @@ private fun DetailsHeader(
             TextPreferenceWidget(
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
                 title = stringResource(KMR.strings.private_vault_exclusive_extension),
-                subtitle = stringResource(KMR.strings.private_vault_exclusive_extension_summary),
+                subtitle = stringResource(
+                    if (isFromVaultExclusiveStore) {
+                        KMR.strings.private_vault_exclusive_extension_from_store_summary
+                    } else {
+                        KMR.strings.private_vault_exclusive_extension_summary
+                    },
+                ),
                 icon = Icons.Outlined.Lock,
                 widget = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Switch(
-                            checked = isVaultExclusive,
+                            checked = isVaultExclusive || isFromVaultExclusiveStore,
+                            enabled = !isFromVaultExclusiveStore,
                             onCheckedChange = { checked ->
                                 if (checked) {
                                     showVaultExclusiveWarning = true

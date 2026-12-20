@@ -114,6 +114,14 @@ Shared on purpose:
 
 `VaultPreferences.vaultExclusiveExtensions` is a shared set of APK package names. `ExtensionManager` and the extension list/detail UI use `VaultPreferences.isHidden(pkgName, exclusive)` and `vaultExclusiveExtensions.changes()`. Outside the vault, a marked extension and all of its sources are hidden from Browse, global search, feeds and migration; the library entries stay but their sources do not resolve until the extension is available again. Inside the vault, the extension is listed with the "Vault only" badge and can be toggled in extension details via `ToggleVaultExclusiveExtension`.
 
+### Vault-exclusive extension stores
+
+There is no per-store flag: every extension store saved in the vault profile's database is vault-exclusive, because extension stores live per profile and stores added while the vault is active never exist in the standard database. The standard Extension stores screen has no way to mark a store vault-exclusive and shows an informational note only inside the vault.
+
+- Installing or updating an extension while the vault is active, refreshing the available extensions, and loading installed extensions at vault startup all mark matching packages in `vaultExclusiveExtensions`. Existing extensions from a saved vault store are marked too.
+- `ExtensionLoader` attaches the matched `ExtensionStore` to loaded `Extension.Installed`; `ExtensionManager.isFromVaultExclusiveStore` reports whether an extension comes from a saved vault store (`VaultPreferences.isFromVaultStore`).
+- While an extension comes from a saved vault store, extension details force the per-extension switch on and disabled and explain that the extension is always vault-only. Removing the store clears the store association (`ExtensionManager.onExtensionStoreRemoved`) and re-enables the per-extension switch, but the package stays in `vaultExclusiveExtensions` until the user unmarks it.
+
 There is a known limitation for sources left in Browse > Migrate after a vault-exclusive extension is uninstalled; see `ISSUES.md`.
 
 ## Adding vault-aware behavior
