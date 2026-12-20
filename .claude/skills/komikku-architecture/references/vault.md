@@ -116,11 +116,17 @@ Shared on purpose:
 
 ### Vault-exclusive extension stores
 
-There is no per-store flag: every extension store saved in the vault profile's database is vault-exclusive, because extension stores live per profile and stores added while the vault is active never exist in the standard database. The standard Extension stores screen has no way to mark a store vault-exclusive and shows an informational note only inside the vault.
+Extension stores are stored in a shared app-state preference list (`ExtensionStoreRepositoryImpl`) rather than in the per-profile database, so the standard and vault profiles see the same normal stores. Each store has an internal `isVaultExclusive` flag:
 
-- Installing or updating an extension while the vault is active, refreshing the available extensions, and loading installed extensions at vault startup all mark matching packages in `vaultExclusiveExtensions`. Existing extensions from a saved vault store are marked too.
-- `ExtensionLoader` attaches the matched `ExtensionStore` to loaded `Extension.Installed`; `ExtensionManager.isFromVaultExclusiveStore` reports whether an extension comes from a saved vault store (`VaultPreferences.isFromVaultStore`).
-- While an extension comes from a saved vault store, extension details force the per-extension switch on and disabled and explain that the extension is always vault-only. Removing the store clears the store association (`ExtensionManager.onExtensionStoreRemoved`) and re-enables the per-extension switch, but the package stays in `vaultExclusiveExtensions` until the user unmarks it.
+- Normal stores added in the standard library have `isVaultExclusive = false` and are visible in both profiles.
+- Stores added while the vault is active get `isVaultExclusive = true`; the standard profile hides them and cannot add, refresh, or remove them. The vault can see both normal and vault-exclusive stores.
+- There is no store-level toggle in the UI. A "Vault only" badge marks private stores in the vault.
+
+On first use in each profile, `ExtensionStoreRepositoryImpl` migrates rows from that profile's old `extension_store` table into the shared list: standard rows become normal stores, vault rows become vault-exclusive stores.
+
+- Installing or updating an extension from a vault-exclusive store, refreshing the available extensions, and loading installed extensions at vault startup mark matching packages in `vaultExclusiveExtensions`. Extensions from normal stores do not become vault-exclusive automatically; their per-extension switch stays configurable.
+- `ExtensionLoader` attaches the matched `ExtensionStore` to loaded `Extension.Installed`; `ExtensionManager.isFromVaultExclusiveStore` reports whether an extension comes from a vault-exclusive store (`VaultPreferences.isFromVaultStore`).
+- While an extension comes from a vault-exclusive store, extension details force the per-extension switch on and disabled and explain that the extension is always vault-only. Removing the store clears the store association (`ExtensionManager.onExtensionStoreRemoved`) and re-enables the per-extension switch, but the package stays in `vaultExclusiveExtensions` until the user unmarks it.
 
 There is a known limitation for sources left in Browse > Migrate after a vault-exclusive extension is uninstalled; see `ISSUES.md`.
 

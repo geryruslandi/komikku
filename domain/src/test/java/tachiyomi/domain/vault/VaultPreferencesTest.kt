@@ -28,13 +28,13 @@ class VaultPreferencesTest {
     }
 
     @Test
-    fun `extensions from stores are vault-exclusive only in the vault profile`() {
+    fun `extensions from vault-exclusive stores are always vault-only only in the vault profile`() {
         VaultSession.init(active = false)
-        VaultPreferences.isFromVaultStore(hasStore = true) shouldBe false
-        VaultPreferences.isFromVaultStore(hasStore = false) shouldBe false
+        VaultPreferences.isFromVaultStore(isVaultExclusive = true) shouldBe false
+        VaultPreferences.isFromVaultStore(isVaultExclusive = false) shouldBe false
 
         VaultSession.init(active = true)
-        VaultPreferences.isFromVaultStore(hasStore = true) shouldBe true
-        VaultPreferences.isFromVaultStore(hasStore = false) shouldBe false
+        VaultPreferences.isFromVaultStore(isVaultExclusive = true) shouldBe true
+        VaultPreferences.isFromVaultStore(isVaultExclusive = false) shouldBe false
     }
 }
