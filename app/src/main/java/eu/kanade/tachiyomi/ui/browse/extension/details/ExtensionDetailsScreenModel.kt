@@ -66,7 +66,12 @@ class ExtensionDetailsScreenModel(
                             return@collectLatest
                         }
                         mutableState.update { state ->
-                            state.copy(extension = extension)
+                            state.copy(
+                                extension = extension,
+                                // KMK -->
+                                isFromVaultExclusiveStore = extensionManager.isFromVaultExclusiveStore(extension),
+                                // KMK <--
+                            )
                         }
                     }
             }
@@ -164,9 +169,9 @@ class ExtensionDetailsScreenModel(
 
     // KMK -->
     fun toggleVaultExclusive(enable: Boolean) {
-        state.value.extension?.pkgName?.let { packageName ->
-            toggleVaultExclusiveExtension.await(packageName, enable)
-        }
+        val extension = state.value.extension ?: return
+        if (!enable && extensionManager.isFromVaultExclusiveStore(extension)) return
+        toggleVaultExclusiveExtension.await(extension.pkgName, enable)
     }
     // KMK <--
 
@@ -177,6 +182,7 @@ class ExtensionDetailsScreenModel(
         private val _sources: ImmutableList<ExtensionSourceItem>? = null,
         // KMK -->
         val isVaultExclusive: Boolean = false,
+        val isFromVaultExclusiveStore: Boolean = false,
         val isVaultActive: Boolean = VaultSession.isActive,
         // KMK <--
     ) {

@@ -36,11 +36,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import logcat.LogPriority
 import mihon.domain.extension.model.ChangedExtensionStore
+import mihon.domain.extension.model.ExtensionStore
 import mihon.domain.extension.model.label
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.model.StubSource
@@ -184,6 +187,51 @@ class ExtensionManager(
             extension.pkgName in exclusive && extension.sources.any { it.id == sourceId }
         }
     }
+
+    /**
+     * Whether [extension] comes from a store saved in the active vault, which makes it
+     * vault-exclusive.
+     */
+    fun isFromVaultExclusiveStore(extension: Extension): Boolean {
+        return when (extension) {
+            is Extension.Installed -> VaultPreferences.isFromVaultStore(extension.store != null)
+            is Extension.Available -> VaultPreferences.isFromVaultStore(hasStore = true)
+            is Extension.Untrusted -> false
+        }
+    }
+
+    /**
+     * Clears the store association of extensions from a removed store. Their packages remain
+     * vault-exclusive, but the per-extension toggle is no longer locked.
+     */
+    fun onExtensionStoreRemoved(indexUrl: String, signingKey: String? = null) {
+        fun isRemovedStore(store: ExtensionStore?): Boolean {
+            return store != null && (
+                store.indexUrl == indexUrl ||
+                    (signingKey != null && store.signingKey == signingKey)
+                )
+        }
+        installedExtensionMapFlow.value = installedExtensionMapFlow.value.mapValues { (_, extension) ->
+            if (isRemovedStore(extension.store)) extension.copy(store = null) else extension
+        }
+        availableExtensionMapFlow.value = availableExtensionMapFlow.value.filterValues {
+            !isRemovedStore(it.store)
+        }
+        updatePendingUpdatesCount()
+    }
+
+    private fun markVaultExclusive(pkgNames: Collection<String>) {
+        if (!VaultSession.isActive || pkgNames.isEmpty()) return
+        vaultPreferences.vaultExclusiveExtensions.getAndSet { exclusive ->
+            if (pkgNames.all { it in exclusive }) exclusive else exclusive + pkgNames
+        }
+    }
+
+    private fun markVaultExclusiveIfFromVaultStore(extension: Extension.Installed) {
+        if (VaultPreferences.isFromVaultStore(extension.store != null)) {
+            markVaultExclusive(listOf(extension.pkgName))
+        }
+    }
     // KMK <--
 
     /**
@@ -204,6 +252,8 @@ class ExtensionManager(
         // SY <--
 
         // KMK -->
+        installedExtensionMapFlow.value.values.forEach(::markVaultExclusiveIfFromVaultStore)
+
         // A count or notification produced while the vault was active must never carry over to the
         // standard library, where it could reveal an extension that is exclusive to the vault.
         if (!VaultSession.isActive && vaultPreferences.vaultExclusiveExtensions.get().isNotEmpty()) {
@@ -361,6 +411,9 @@ class ExtensionManager(
                     isObsolete = false,
                     storeName = extension.storeName ?: availableExt.store.label,
                 )
+                if (VaultPreferences.isFromVaultStore(hasStore = true)) {
+                    markVaultExclusive(listOf(pkgName))
+                }
                 // KMK <--
                 changed = true
             }
@@ -379,7 +432,14 @@ class ExtensionManager(
      * @param extension The extension to be installed.
      */
     fun installExtension(extension: Extension.Available): Flow<InstallStep> {
+        // KMK -->
         return installer.downloadAndInstall(extension.apkUrl, extension)
+            .onEach { step ->
+                if (step == InstallStep.Installed && VaultPreferences.isFromVaultStore(hasStore = true)) {
+                    markVaultExclusive(listOf(extension.pkgName))
+                }
+            }
+        // KMK <--
     }
 
     /**
@@ -457,6 +517,9 @@ class ExtensionManager(
             return
         }
         // SY <--
+        // KMK -->
+        markVaultExclusiveIfFromVaultStore(extension)
+        // KMK <--
 
         installedExtensionMapFlow.value += extension
     }
@@ -474,6 +537,9 @@ class ExtensionManager(
             return
         }
         // SY <--
+        // KMK -->
+        markVaultExclusiveIfFromVaultStore(extension)
+        // KMK <--
 
         installedExtensionMapFlow.value += extension
     }

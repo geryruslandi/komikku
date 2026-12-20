@@ -280,7 +280,9 @@
     <string name="private_vault_security_note">The private vault is a separate database protected by your device screen lock. It follows the app\'s Encrypt database setting for at-rest encryption. Vault backups use the standard unencrypted Komikku format.</string>
     <string name="private_vault_exclusive_extension">Only in private vault</string>
     <string name="private_vault_exclusive_extension_summary">Hide this extension and all of its sources from the standard library. It stays installed and can only be managed inside the vault.</string>
+    <string name="private_vault_exclusive_extension_from_store_summary">This extension comes from a store saved in the private vault, so it is always vault-only. Remove the store in Extension stores to manage vault exclusivity for this extension.</string>
     <string name="private_vault_exclusive_extension_confirm_title">Make extension vault-exclusive?</string>
     <string name="private_vault_exclusive_extension_confirm_text">This extension and all of its sources will disappear from Browse, global search, feeds, and migration in the standard library. Manga from these sources in the standard library will stay there but will not open until the extension is available outside the vault again.</string>
     <string name="private_vault_exclusive_badge">Vault only</string>
+    <string name="private_vault_exclusive_store_info">Stores added in the private vault are vault-exclusive. Extensions installed from them are always hidden from the standard library.</string>
 </resources>

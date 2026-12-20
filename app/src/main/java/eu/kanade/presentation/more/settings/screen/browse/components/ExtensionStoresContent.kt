@@ -43,6 +43,7 @@ import mihon.domain.extension.model.KOMIKKU_SIGNATURE
 import mihon.domain.extension.model.REPO_SIGNATURE
 import mihon.domain.extension.model.githubAvatarUrl
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
@@ -61,6 +62,7 @@ fun ExtensionStoresContent(
     onClickEnable: (ExtensionStore) -> Unit,
     onClickDisable: (ExtensionStore) -> Unit,
     disabledRepos: Set<String>,
+    isVaultActive: Boolean = false,
     // KMK <--
     modifier: Modifier = Modifier,
 ) {
@@ -70,6 +72,21 @@ fun ExtensionStoresContent(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         modifier = modifier,
     ) {
+        // KMK -->
+        if (isVaultActive) {
+            item {
+                Text(
+                    text = stringResource(KMR.strings.private_vault_exclusive_store_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        horizontal = MaterialTheme.padding.medium,
+                        vertical = MaterialTheme.padding.small,
+                    ),
+                )
+            }
+        }
+        // KMK <--
         repos.forEach {
             item {
                 ExtensionStoresListItem(

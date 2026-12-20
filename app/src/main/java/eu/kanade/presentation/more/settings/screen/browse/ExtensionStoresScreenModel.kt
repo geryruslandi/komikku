@@ -15,6 +15,7 @@ import mihon.domain.extension.interactor.GetExtensionStores
 import mihon.domain.extension.interactor.RemoveExtensionStore
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.vault.VaultSession
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -52,6 +53,7 @@ class ExtensionStoresScreenModel(
                                 stores = stores,
                                 // KMK -->
                                 disabledRepos = sourcePreferences.disabledRepos.get(),
+                                isVaultActive = VaultSession.isActive,
                                 // KMK <--
                             )
                             is ExtensionStoreScreenState.Success -> it.copy(stores = stores)
@@ -135,13 +137,17 @@ class ExtensionStoresScreenModel(
     /**
      * Deletes the given repo from the database
      */
-    fun deleteRepo(indexUrl: String) {
+    fun deleteRepo(store: ExtensionStore) {
+        val indexUrl = store.indexUrl
         // KMK -->
         // Remove repo from disabled list
         enableStore(indexUrl)
         // KMK <--
         screenModelScope.launchIO {
             removeExtensionStore(indexUrl)
+            // KMK -->
+            extensionManager.onExtensionStoreRemoved(indexUrl, store.signingKey)
+            // KMK <--
             extensionManager.findAvailableExtensions()
         }
     }
@@ -218,6 +224,7 @@ sealed class ExtensionStoreScreenState {
         val dialog: ExtensionStoreDialog? = null,
         // KMK -->
         val disabledRepos: Set<String> = emptySet(),
+        val isVaultActive: Boolean = false,
         // KMK <--
     ) : ExtensionStoreScreenState() {
 
