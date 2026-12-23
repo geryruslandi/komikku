@@ -76,13 +76,13 @@ class VaultPreferences(
         ): Boolean = !vaultActive && pkgName in exclusive
 
         /**
-         * Whether an extension associated with a saved store (when [hasStore] is true) is
-         * vault-exclusive. Every store saved while the vault is active belongs to the vault-only
-         * database, so its extensions are always vault-exclusive; standard stores never are.
+         * Whether an extension comes from a vault-exclusive store. Stores added in the standard
+         * library are also available in the vault, but only stores added in the vault make their
+         * extensions always vault-exclusive.
          */
         fun isFromVaultStore(
-            hasStore: Boolean,
+            isVaultExclusive: Boolean,
             vaultActive: Boolean = VaultSession.isActive,
-        ): Boolean = vaultActive && hasStore
+        ): Boolean = vaultActive && isVaultExclusive
     }
 }

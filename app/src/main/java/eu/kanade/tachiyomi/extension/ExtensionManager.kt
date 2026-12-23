@@ -189,13 +189,12 @@ class ExtensionManager(
     }
 
     /**
-     * Whether [extension] comes from a store saved in the active vault, which makes it
-     * vault-exclusive.
+     * Whether [extension] comes from a vault-exclusive store.
      */
     fun isFromVaultExclusiveStore(extension: Extension): Boolean {
         return when (extension) {
-            is Extension.Installed -> VaultPreferences.isFromVaultStore(extension.store != null)
-            is Extension.Available -> VaultPreferences.isFromVaultStore(hasStore = true)
+            is Extension.Installed -> VaultPreferences.isFromVaultStore(extension.store?.isVaultExclusive == true)
+            is Extension.Available -> VaultPreferences.isFromVaultStore(extension.store.isVaultExclusive)
             is Extension.Untrusted -> false
         }
     }
@@ -228,7 +227,7 @@ class ExtensionManager(
     }
 
     private fun markVaultExclusiveIfFromVaultStore(extension: Extension.Installed) {
-        if (VaultPreferences.isFromVaultStore(extension.store != null)) {
+        if (VaultPreferences.isFromVaultStore(extension.store?.isVaultExclusive == true)) {
             markVaultExclusive(listOf(extension.pkgName))
         }
     }
@@ -411,7 +410,7 @@ class ExtensionManager(
                     isObsolete = false,
                     storeName = extension.storeName ?: availableExt.store.label,
                 )
-                if (VaultPreferences.isFromVaultStore(hasStore = true)) {
+                if (VaultPreferences.isFromVaultStore(availableExt.store.isVaultExclusive)) {
                     markVaultExclusive(listOf(pkgName))
                 }
                 // KMK <--
@@ -435,7 +434,7 @@ class ExtensionManager(
         // KMK -->
         return installer.downloadAndInstall(extension.apkUrl, extension)
             .onEach { step ->
-                if (step == InstallStep.Installed && VaultPreferences.isFromVaultStore(hasStore = true)) {
+                if (step == InstallStep.Installed && VaultPreferences.isFromVaultStore(extension.store.isVaultExclusive)) {
                     markVaultExclusive(listOf(extension.pkgName))
                 }
             }

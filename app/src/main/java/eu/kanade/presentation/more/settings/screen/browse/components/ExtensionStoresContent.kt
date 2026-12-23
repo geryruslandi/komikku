@@ -158,6 +158,16 @@ private fun ExtensionStoresListItem(
                         textDecoration = TextDecoration.LineThrough.takeIf { isDisabled },
                         // KMK <--
                     )
+                    // KMK -->
+                    if (store.isVaultExclusive) {
+                        Text(
+                            text = stringResource(KMR.strings.private_vault_exclusive_badge),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.padding(start = MaterialTheme.padding.small),
+                        )
+                    }
+                    // KMK <--
                 }
 
                 Row(

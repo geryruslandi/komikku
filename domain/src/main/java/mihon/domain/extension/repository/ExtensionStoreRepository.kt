@@ -13,6 +13,9 @@ interface ExtensionStoreRepository {
     // KMK -->
     /** Refreshes the metadata of every saved store. */
     suspend fun refreshAll(): ExtensionStoresRefresh
+
+    /** Restores a store from a backup as a normal store (or keeps an existing store's provenance). */
+    suspend fun insertFromBackup(store: ExtensionStore)
     // KMK <--
 
     suspend fun fetchExtensions(

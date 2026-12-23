@@ -8,6 +8,10 @@ data class ExtensionStore(
     val contact: Contact,
     val isLegacy: Boolean,
     val extensionListUrl: String?,
+    // KMK -->
+    /** Whether this store belongs only to the private vault and is hidden from the standard library. */
+    val isVaultExclusive: Boolean = false,
+    // KMK <--
 ) {
     data class Contact(
         val website: String,
